@@ -11,19 +11,19 @@ ROOT = Path(__file__).resolve().parents[1]
 def test_v065_historical_files_and_active_version_have_no_sibling_dependencies() -> None:
     project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
     runtime = (ROOT / "pds_core/__init__.py").read_text(encoding="utf-8")
-    assert project["project"]["version"] == "0.6.6"
-    assert '__version__ = "0.6.6"' in runtime
+    assert project["project"]["version"] == "0.6.7"
+    assert '__version__ = "0.6.7"' in runtime
     assert project["project"]["dependencies"] == []
 
 
-def test_v065_historical_artifacts_survive_v066_active_ci() -> None:
+def test_v065_historical_artifacts_survive_v067_active_ci() -> None:
     workflow = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
     for required in (
-        "verify_v066_release_artifacts.py",
-        "verify_v066_installed_acceptance.py",
+        "verify_v067_release_artifacts.py",
+        "verify_v067_installed_acceptance.py",
         "qualify_issue229_reader_metadata_wheel.py",
-        "pds_core-0.6.6-py3-none-any.whl",
-        "tests/fixtures/released_consumers/v3/manifest.json",
+        "pds_core-0.6.7-py3-none-any.whl",
+        "tests/fixtures/released_consumers/v4/manifest.json",
         "scripts/qualify_released_consumers.py",
         "scripts/verify_issue226_installed_acceptance.py",
     ):

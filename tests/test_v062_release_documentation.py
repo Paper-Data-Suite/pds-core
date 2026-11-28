@@ -51,8 +51,8 @@ def test_v062_release_tooling_remains_historical_while_ci_uses_v066() -> None:
     assert (ROOT / "scripts" / "verify_v062_installed_acceptance.py").is_file()
     assert (ROOT / "scripts/verify_v064_release_artifacts.py").is_file()
     assert (ROOT / "scripts/verify_v064_installed_acceptance.py").is_file()
-    assert "scripts/verify_v066_release_artifacts.py" in workflow
-    assert "scripts/verify_v066_installed_acceptance.py" in workflow
+    assert "scripts/verify_v067_release_artifacts.py" in workflow
+    assert "scripts/verify_v067_installed_acceptance.py" in workflow
     assert "scripts/verify_v064_release_artifacts.py" not in workflow
     assert "scripts/verify_v064_installed_acceptance.py" not in workflow
     assert "scripts/verify_v062_release_artifacts.py" not in workflow

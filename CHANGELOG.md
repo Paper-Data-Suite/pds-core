@@ -9,7 +9,13 @@ planning milestones and historical development notes do not imply that every
 minor version was published. Unless otherwise documented, only the latest
 supported pre-1.0 minor line receives fixes.
 
-## [Unreleased]
+## [0.6.7] - Pending release
+
+- Implemented versioned teacher-experience v1 terminal/header and prompt-scoped `:notes` primitives (#236–#237).
+- Added selected-workspace Notes & Tasks records, guarded revisions, callable menu and CLI (#239–#240). Deterministic Notes safety and actual Suite backup/restore inclusion are qualified for #244; the owner waived a separate physical Notes synchronization trial.
+- Added guarded individual enrollment changes and callable classroom administration with explicit review, CLI parity and truthful durability receipts (#241–#242).
+- Added exact-owner scoped provider diagnosis without loading unrelated factories or invoking attention (#249).
+- Consolidated release qualification tracked by #244. Version 0.6.7 is a candidate until the approved merge and official publication.
 
 ## [0.6.6] - 2026-10-14
 

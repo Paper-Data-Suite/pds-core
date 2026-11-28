@@ -1,0 +1,215 @@
+{
+  "candidate_core_version": "0.6.7",
+  "consumers": [
+    {
+      "component_id": "concord",
+      "console_script": "concord",
+      "core_requirement": "pds-core>=0.6.6,<0.7",
+      "display_name": "Concord",
+      "distribution": "pds-concord",
+      "import_name": "concord",
+      "intentional_exclusions": [],
+      "providers": {
+        "module_operations": "concord.pds_operations:get_module_operations_profile",
+        "publication": "concord.pds_publication:get_publication_producer_profile",
+        "routing": "concord.pds_module:get_module_profile"
+      },
+      "qualification_probes": [
+        "release_asset_authentication",
+        "consumer_wheel_metadata",
+        "isolated_installation",
+        "pip_check",
+        "installed_public_contracts",
+        "cli_help",
+        "cli_version"
+      ],
+      "release": {
+        "download_url": "https://github.com/Paper-Data-Suite/pds-concord/releases/download/v0.3.4/pds_concord-0.3.4-py3-none-any.whl",
+        "sha256": "35fbebf4338420c83047f0cb4a09d06b22bb493abf4d67e6082e59ae4fc35b23",
+        "sha256_source": "github-release-asset-digest",
+        "tag": "v0.3.4",
+        "wheel": "pds_concord-0.3.4-py3-none-any.whl"
+      },
+      "repository": "Paper-Data-Suite/pds-concord",
+      "requires_python": ">=3.11",
+      "version": "0.3.4"
+    },
+    {
+      "component_id": "meridian",
+      "console_script": "meridian",
+      "core_requirement": "pds-core>=0.6.5,<0.7",
+      "display_name": "Meridian",
+      "distribution": "pds-meridian",
+      "import_name": "meridian",
+      "intentional_exclusions": [
+        "paper_data_suite.modules routing provider is not declared by this release",
+        "paper_data_suite.publication_producers provider is not declared by this release"
+      ],
+      "providers": {
+        "module_operations": "meridian.pds_operations:get_module_operations_profile",
+        "publication": null,
+        "routing": null
+      },
+      "qualification_probes": [
+        "release_asset_authentication",
+        "consumer_wheel_metadata",
+        "isolated_installation",
+        "pip_check",
+        "installed_public_contracts",
+        "cli_help",
+        "cli_version"
+      ],
+      "release": {
+        "download_url": "https://github.com/Paper-Data-Suite/pds-meridian/releases/download/v0.4.3/pds_meridian-0.4.3-py3-none-any.whl",
+        "sha256": "4ce73b90202e626f7772b77bdad7a63c1ba1b27709d51d2bebb41b0aaf9f2fed",
+        "sha256_source": "github-release-asset-digest",
+        "tag": "v0.4.3",
+        "wheel": "pds_meridian-0.4.3-py3-none-any.whl"
+      },
+      "repository": "Paper-Data-Suite/pds-meridian",
+      "requires_python": ">=3.11",
+      "version": "0.4.3"
+    },
+    {
+      "component_id": "paper_data_suite",
+      "console_script": "pds",
+      "core_requirement": "pds-core>=0.6.3,<0.7",
+      "display_name": "Paper Data Suite",
+      "distribution": "paper-data-suite",
+      "import_name": "paper_data_suite",
+      "intentional_exclusions": [
+        "paper_data_suite.modules routing provider is not declared by the suite shell",
+        "paper_data_suite.publication_producers provider is not declared by the suite shell",
+        "paper_data_suite.module_operations provider is not declared by the suite shell",
+        "suite-owned exact application composition is not rewritten by Core qualification"
+      ],
+      "providers": {
+        "module_operations": null,
+        "publication": null,
+        "routing": null
+      },
+      "qualification_probes": [
+        "release_asset_authentication",
+        "consumer_wheel_metadata",
+        "isolated_installation",
+        "pip_check",
+        "installed_public_contracts",
+        "cli_help",
+        "cli_version"
+      ],
+      "release": {
+        "download_url": "https://github.com/Paper-Data-Suite/pds-paper-data-suite/releases/download/v0.1.0/paper_data_suite-0.1.0-py3-none-any.whl",
+        "sha256": "4830a3cbffad7c2a6ad237df8730e8da1acb78c7f462bfef683d8d889ee162b9",
+        "sha256_source": "github-release-asset-digest",
+        "tag": "v0.1.0",
+        "wheel": "paper_data_suite-0.1.0-py3-none-any.whl"
+      },
+      "repository": "Paper-Data-Suite/pds-paper-data-suite",
+      "requires_python": ">=3.11",
+      "version": "0.1.0"
+    },
+    {
+      "component_id": "quillan",
+      "console_script": "quillan",
+      "core_requirement": "pds-core>=0.6.5,<0.7",
+      "display_name": "Quillan",
+      "distribution": "quillan",
+      "import_name": "quillan",
+      "intentional_exclusions": [],
+      "providers": {
+        "module_operations": "quillan.pds_operations:get_module_operations_profile",
+        "publication": "quillan.pds_publication:get_publication_producer_profile",
+        "routing": "quillan.pds_module:get_module_profile"
+      },
+      "qualification_probes": [
+        "release_asset_authentication",
+        "consumer_wheel_metadata",
+        "isolated_installation",
+        "pip_check",
+        "installed_public_contracts",
+        "cli_help",
+        "cli_version"
+      ],
+      "release": {
+        "download_url": "https://github.com/Paper-Data-Suite/pds-quillan/releases/download/v0.10.6/quillan-0.10.6-py3-none-any.whl",
+        "sha256": "7dbe975c969e60cfda9a8489154450f95c4dc58a8d75afcfad92e7a3c026afbb",
+        "sha256_source": "github-release-asset-digest",
+        "tag": "v0.10.6",
+        "wheel": "quillan-0.10.6-py3-none-any.whl"
+      },
+      "repository": "Paper-Data-Suite/pds-quillan",
+      "requires_python": ">=3.11",
+      "version": "0.10.6"
+    },
+    {
+      "component_id": "scoreform",
+      "console_script": "scoreform",
+      "core_requirement": "pds-core>=0.6.5,<0.7",
+      "display_name": "ScoreForm",
+      "distribution": "scoreform",
+      "import_name": "scoreform",
+      "intentional_exclusions": [],
+      "providers": {
+        "module_operations": "scoreform.pds_operations:get_module_operations_profile",
+        "publication": "scoreform.pds_publication:get_publication_producer_profile",
+        "routing": "scoreform.pds_module:get_module_profile"
+      },
+      "qualification_probes": [
+        "release_asset_authentication",
+        "consumer_wheel_metadata",
+        "isolated_installation",
+        "pip_check",
+        "installed_public_contracts",
+        "cli_help",
+        "cli_version"
+      ],
+      "release": {
+        "download_url": "https://github.com/Paper-Data-Suite/pds-scoreform/releases/download/v0.13.0/scoreform-0.13.0-py3-none-any.whl",
+        "sha256": "4a4d158fda6e899f1835f3312ca8291622e2b1c7da219b349adf5e88b9b7c9b7",
+        "sha256_source": "github-release-asset-digest",
+        "tag": "v0.13.0",
+        "wheel": "scoreform-0.13.0-py3-none-any.whl"
+      },
+      "repository": "Paper-Data-Suite/pds-scoreform",
+      "requires_python": ">=3.11",
+      "version": "0.13.0"
+    },
+    {
+      "component_id": "vitrine",
+      "console_script": "vitrine",
+      "core_requirement": "pds-core>=0.6.6,<0.7",
+      "display_name": "Vitrine",
+      "distribution": "pds-vitrine",
+      "import_name": "vitrine",
+      "intentional_exclusions": [
+        "paper_data_suite.publication_producers provider is not declared by this release"
+      ],
+      "providers": {
+        "module_operations": "vitrine.pds_operations:get_module_operations_profile",
+        "publication": null,
+        "routing": "vitrine.pds_module:get_module_profile"
+      },
+      "qualification_probes": [
+        "release_asset_authentication",
+        "consumer_wheel_metadata",
+        "isolated_installation",
+        "pip_check",
+        "installed_public_contracts",
+        "cli_help",
+        "cli_version"
+      ],
+      "release": {
+        "download_url": "https://github.com/Paper-Data-Suite/pds-vitrine/releases/download/v0.4.0/pds_vitrine-0.4.0-py3-none-any.whl",
+        "sha256": "0255f9ddad3a7b5216316a964e171271e10655f5822380e64a1254a7e439dfd2",
+        "sha256_source": "github-release-asset-digest",
+        "tag": "v0.4.0",
+        "wheel": "pds_vitrine-0.4.0-py3-none-any.whl"
+      },
+      "repository": "Paper-Data-Suite/pds-vitrine",
+      "requires_python": ">=3.11",
+      "version": "0.4.0"
+    }
+  ],
+  "record_type": "pds_core_released_consumer_compatibility_fixture",
+  "schema_version": "1"
+}
