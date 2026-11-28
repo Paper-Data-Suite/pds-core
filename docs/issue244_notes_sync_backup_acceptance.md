@@ -1,94 +1,71 @@
-# Core #244-B — Actual Notes synchronization and backup acceptance
+# Core #244-B — Notes safety and Suite backup acceptance
 
-## Safety
+## Owner scope decision (2026-11-28)
 
-Use two actual machines sharing a user-controlled OneDrive (or other
-configured file-sync provider) folder. Create a unique disposable
-synthetic workspace named PDS-Core244-Sync-<GUID> directly under an
-approved sync root, outside the active PDS workspace. Do not copy
-real student records or change saved workspace preferences. Use
-explicit --workspace for Core; use only process-scoped
-PDS_WORKSPACE_ROOT for Suite. Record the exact Core commit, device
-architecture, UTC observations, and SHA-256 of synthetic record bytes.
-A local mirror/copy is not proof of synchronization.
+The dedicated physical cross-device Notes synchronization trial is waived.
+The owner has established that ordinary files in the selected OneDrive workspace
+synchronize between the MSI Claw and Surface. Notes stores ordinary JSON files
+in that workspace. This is context for the storage choice, not evidence that a
+Notes-specific transport experiment was performed. Core does not guarantee
+instant synchronization, distributed locking, or provider conflict resolution.
 
-## B1 — Bidirectional transport and stale revision
+## Safety and source identity
 
-1. Device A: exact reconciled #244 source or later qualified candidate.
-   Create one synthetic Task via the public CLI:
-   pds-core --workspace ROOT notes create --category task
-   --text-file FILE --format json. Retain returned note_id, revision,
-   body, and file SHA-256 under .pds/notes/v1/. Do not put a handoff
-   script or metadata into the Notes collection.
-2. Wait for actual provider completion on A and B. On B, resolve the
-   corresponding existing synchronized test folder (do not recreate
-   it or manually transfer the record); read via notes show NOTE_ID
-   --format json. Compare exact identity/revision/body/hash with A.
-3. On B use notes edit NOTE_ID --expected-revision 1 --text-file FILE
-   --format json with distinct synthetic text. Record revision 2 and
-   new file SHA-256. Wait for actual sync completion, then read on A
-   and verify byte identity. A's stale expected revision 1 edit must
-   return code 4 without changing current bytes. Complete/reopen and
-   archive/unarchive can be exercised with current revisions through
-   CLI/menu; do not leave the record archived before subsequent gates.
-4. Record actual sync transport observation separately from source
-   tests; same-location two-machine acceptance proves the transport
-   but not network-specific work/home conditions.
+Use a unique disposable synthetic workspace outside the owner's active
+classroom workspace. Do not change saved workspace preferences. Pass
+`--workspace` explicitly to Core and set `PDS_WORKSPACE_ROOT` only in the
+isolated Suite process. Record the exact candidate commit, commands, results,
+file paths, sizes, and SHA-256 hashes. Keep conflict evidence under
+`.pds/notes/v1/`; keep test scripts and reports outside that collection.
 
-## B2 — Conflict evidence and provider limitations
+## B1 — Deterministic Notes qualification
 
-Only within the disposable workspace, use actual offline competing
-edits on two machines if feasible, both beginning with the same revision.
-Allow normal provider sync to settle; record what really happens
-(conflict copy, provider resolution, or another observed outcome).
-Core cannot guarantee that a provider creates a conflict copy or
-prevents a last-writer-wins overwrite. No forced alteration of the
-active workspace or network configuration. Preserve both synthetic
-versions outside the Notes directory before reconnecting if needed.
+Exercise public service, CLI and callable menu operations: create, list,
+search, edit, archive, unarchive, Task complete and reopen. Confirm two
+independent consumers can access the same explicitly selected workspace.
+Verify stale revision refusal, same-revision changed-byte refusal, atomic
+same-directory staging and replacement, failed-write preservation, malformed
+or unsupported record refusal, and safe workspace switching. Introduce a
+noncanonical synthetic conflict copy and confirm list/show/edit refuse while
+both original and copy retain their exact bytes. Record which checks ran on
+Windows and which required Ubuntu symbolic-link support. A local simulation
+does not attest to OneDrive transport.
 
-Independently introduce a noncanonical conflicting copy of the synthetic
-record in the disposable Notes directory. This is an explicitly injected
-conflict witness, not an observed OneDrive conflict. CLI list/show/edit
-must refuse with exit 5; compare both original and copy hashes before
-and after refusal. Leave the conflict evidence in place for backup.
-Do not silently delete either copy. Keep the actual transport result
-and injected conflict refusal as distinct evidence.
+## B2 — Genuine Suite backup and restore
 
-## B3 — Genuine Suite backup and restore
+Use official Suite v0.1.0 wheel (SHA-256
+`4830a3cbffad7c2a6ad237df8730e8da1acb78c7f462bfef683d8d889ee162b9`)
+with its bundled exact Core v0.6.3 admission (wheel SHA-256
+`98d7596ce0eed26e4d56a17bbbbd644db3014259b56a45783a173fe8237af5e5`)
+in a separate fresh environment. Authenticate release assets and installed
+metadata, run `pip check`, and verify the selected source before backup. Do
+not alter Suite's manifest or bypass admission. This composition qualifies
+opaque custody of Notes bytes, not Suite Notes UI or candidate Core admission.
 
-Use the official Suite v0.1.0 wheel (GitHub release digest
-4830a3cbffad7c2a6ad237df8730e8da1acb78c7f462bfef683d8d889ee162b9)
-and its bundled exact Core v0.6.3 admission (wheel digest
-98d7596ce0eed26e4d56a17bbbbd644db3014259b56a45783a173fe8237af5e5),
-in a separate fresh venv. Verify release hashes, installed metadata,
-pip check, and source selection before performing backup. Do not
-replace the #244 Core environment, edit Suite manifest or bypass
-admission. This released composition qualifies opaque custody of
-new Notes bytes, not a Suite Notes UI or new Core installation.
-If actual compatibility admission fails, stop and report the gap.
+With process-local `PDS_WORKSPACE_ROOT` set to the synthetic source, run:
 
-With process-local PDS_WORKSPACE_ROOT set to the explicit synthetic
-source, use actual installed Suite commands:
+```text
+pds backup create --destination EXTERNAL_PARENT --yes
+pds backup verify BACKUP_ROOT
+pds backup restore BACKUP_ROOT --destination NEW_EXTERNAL_ROOT --yes
+```
 
-    pds backup create --destination EXTERNAL_PARENT --yes
-    pds backup verify BACKUP_ROOT
-    pds backup restore BACKUP_ROOT --destination NEW_EXTERNAL_ROOT --yes
+Use disposable external parents outside the source and live workspace and a
+previously nonexistent restore target. Compare source, backup payload,
+manifest and restored `.pds/notes/v1/` relative paths, sizes and SHA-256
+hashes, including the injected conflict copy and an unrelated sentinel.
+Verify no source mutation. With candidate Core and explicit `--workspace`,
+confirm the restored collection still refuses unresolved conflict evidence.
+On a separate disposable copy, resolve the conflict and verify the original
+record remains readable. Restore does not select the restored workspace.
 
-Use external disposable parents outside both the source and the live
-workspace, with a previously nonexistent restore target. Compare
-manifest paths and SHA-256, source vs backup/workspace vs restored
-file maps under .pds/notes/v1/ including the conflict copy, and a
-synthetic unrelated sentinel. Assert exact relative names, sizes, and
-hashes; no mutation of source. Use candidate Core against the restored
-workspace via explicit --workspace to confirm conflict refusal remains
-intact; if separately resolved on a disposable copy, show the original
-record is readable. Restore does not select the restored workspace.
-If backup rejects provider placeholder/reparse metadata, characterize
-the refusal without weakening checks; use supported local hydrated
-files or record a release blocker. No claim of encryption, publisher
-authentication of backups, or multi-user isolation.
+If released Suite admission or filesystem checks refuse the fixture, record
+the exact refusal as a release blocker. Do not weaken the safeguards. No
+backup encryption, publisher authentication, or multi-user isolation claim
+follows from this qualification.
 
 Reference: [Suite backup](https://github.com/Paper-Data-Suite/pds-paper-data-suite/blob/v0.1.0/docs/operations/workspace-backup.md),
 [restore](https://github.com/Paper-Data-Suite/pds-paper-data-suite/blob/v0.1.0/docs/operations/workspace-restore.md).
-All B gates are pending actual execution; exact commands and evidence
-will be supplied per stage. Do not mark complete from this protocol.
+
+The B1 and B2 execution evidence belongs in the #244 qualification report;
+this protocol alone is not evidence that either gate passed.

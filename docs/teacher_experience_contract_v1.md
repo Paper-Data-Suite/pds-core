@@ -14,7 +14,7 @@
 
 **Implementing issues:** Core #237–#244; consuming Suite #51/#15 and separately qualified producers
 
-> **Release boundary.** The following v1 public symbols exist in merged source and were tested in development candidates; they are absent from the published Core 0.6.6 wheel. No producer or Suite release may claim adoption on the strength of this document. #244 owns consolidated release qualification, including actual Notes sync and backup/restore. The accepted signatures and ownership boundaries remain normative.
+> **Release boundary.** The following v1 public symbols exist in merged source and were tested in development candidates; they are absent from the published Core 0.6.6 wheel. No producer or Suite release may claim adoption on the strength of this document. #244 owns consolidated release qualification, including deterministic Notes safety and actual Suite backup/restore. The owner waived a dedicated physical Notes sync trial on 2026-11-28. The accepted signatures and ownership boundaries remain normative.
 
 ## 1. Contract identity, authority and release boundaries
 
@@ -353,7 +353,7 @@ The `:notes` token is **not** a new shell alias, argument value, global CLI pars
 | Core #237 | Implement `teacher_experience`, `teacher_ui`, `teacher_commands`; maintain existing navigation behavior | API/TTY/NO_COLOR/Windows fallback and collision tests |
 | Core #239–#240 | Workspace-native Notes records and service; guarded Notes menu plus explicit CLI | Selected-workspace safety, true capabilities and CLI/menu equivalence |
 | Core #241–#242 | Guarded student edits; in-process classroom administration | Concurrency, confirmation, revalidation and authoritative roster parity |
-| Core #244 | Integrated release/installed qualification | Backup inclusion, real sync acceptance, consumer matrix, installed-wheel checks |
+| Core #244 | Integrated release/installed qualification | Deterministic Notes safety, actual Suite backup inclusion, consumer matrix, installed-wheel checks; physical Notes trial waived |
 | Suite #51 / #15 | Adopt/qualify Suite-owned design; consume public Core contracts in teacher home | Feature-availability truthfulness and direct-CLI parity |
 | ScoreForm / Quillan / Concord / Meridian / Vitrine / Portia | Adopt approved header and safe menu-choice parser at audited prompts | Each producer's collision census, context-return tests and installed distribution acceptance |
 

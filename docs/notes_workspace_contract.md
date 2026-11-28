@@ -1,6 +1,6 @@
 # Core #239 — Workspace-native Notes & Tasks contract
 
-**Status:** Implemented and merged by #239/#240; candidate source advertises Notes capabilities. Published v0.6.6 does not include them. #244 owns consolidated release and the remaining actual sync and backup/restore gates.
+**Status:** Implemented and merged by #239/#240; candidate source advertises Notes capabilities. Published v0.6.6 does not include them. #244 owns consolidated release, deterministic Notes safety and actual Suite backup/restore inclusion. The owner waived the dedicated physical cross-device Notes trial on 2026-11-28.
 
 ## Non-negotiable location
 
@@ -56,9 +56,11 @@ Notes using explicit revisions. Core #240 owns the teacher menu and CLI.
   files, compare their record IDs, revisions, timestamps and contents, choose
   the intended text/status, and save a new revision after resolving the conflict
   outside Core. Do not silently delete either version.
-- Cross-device concurrent writes are an explicit **limitation**. Test real
-  OneDrive conflict behavior (not just a local two-folder simulation), and do
-  not claim a guaranteed merge/synchronization transaction.
+- Cross-device concurrent writes are an explicit **limitation**. The owner
+  established ordinary workspace file synchronization between the MSI Claw
+  and Surface and waived a separate Notes-specific physical trial. Do not
+  claim a guaranteed merge/synchronization transaction or provider conflict
+  resolution.
 - Absent/corrupt/conflicted collection is distinguishable from an empty one;
   do not delete unknown files or conflict copies to make a test pass.
 - **#244 release gate:** verify that established Suite whole-workspace backup
@@ -68,9 +70,10 @@ Notes using explicit revisions. Core #240 owns the teacher menu and CLI.
 
 ## Teacher-facing acceptance and downstream scope
 
-From Core/Suite, capture a Task in the selected work workspace, synchronize,
-open the **same selected workspace** at home, find/update it, and synchronize
-back. Core #240 owns the menu/CLI and return to previous screen. Suite #54 owns
+The intended work/home journey opens the **same selected workspace** on both
+machines. The owner established ordinary workspace synchronization; #244 does
+not attest to a separate Notes-specific transport trial. Core #240 owns the
+menu/CLI and return to previous screen. Suite #54 owns
 consumption of the Core service; separate producer adoption remains optional
 and must be actually tested before claimed. Green header exists already on
 Core main; do not reimplement or release it independently.

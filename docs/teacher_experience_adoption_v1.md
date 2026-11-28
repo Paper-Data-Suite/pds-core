@@ -83,7 +83,7 @@ Input provenance matters. Supply `PromptKind.MENU_CHOICE` only for an explicitly
 ## 4. D0–D4 evidence and next qualification
 
 - D0: accepted #236 contract and ADR.
-- D1/D2: merged #237, #239–#242 source and historical candidate evidence; #244 requalifies the versioned integrated wheel/sdist, actual work/home sync and Suite backup/restore.
+- D1/D2: merged #237, #239–#242 source and historical candidate evidence; #244 requalifies the versioned integrated wheel/sdist, deterministic Notes safety and actual Suite backup/restore. The owner waived a dedicated physical Notes transport trial on 2026-11-28.
 - D3: every independent consumer must qualify its own installed Core, adopted prompts, N/W collisions and private work/student/revision/permission refresh on every return.
 - D4: Suite composition and physical classroom journeys remain separate; synthetic producer-like Core tests do not prove actual adoption.
 

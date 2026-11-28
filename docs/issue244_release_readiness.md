@@ -80,10 +80,12 @@ surface explicitly, rather than asserting adoption.
   installed negative/positive acceptance and legacy consumer regressions.
   Reuse existing gates; no early publish and no producer pin changes.
 
-## Outstanding physical gates
+## Remaining qualification gates
 
 See [Notes sync and backup protocol](issue244_notes_sync_backup_acceptance.md).
-Real synchronization, stale/conflict refusal, actual Suite backup/restore
-and owner confirmation of real-terminal behavior remain unexecuted in
-this slice. No scope expansion to private OS storage or custom sync.
+The owner waived a dedicated physical cross-device Notes trial on 2026-11-28.
+Deterministic Notes safety, actual Suite backup/restore inclusion and
+real-terminal installed acceptance remain to be executed. The owner's
+existing OneDrive experience is not a Notes-specific transport test.
+No scope expansion to private OS storage or custom sync.
 Historical D1/D2 evidence is not a current release attestation.

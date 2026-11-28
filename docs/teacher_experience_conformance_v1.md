@@ -96,7 +96,7 @@ Do not pass a selected student ID or student-specific review into Notes metadata
 | P06 | Caller attempts student-specific metadata or source evidence copy | Refuse structured student reference and prohibited producer payloads; no automatic Grade/Score/support/publication writes | D1/D3 #239/Suite |
 | P07 | Personal Task due date is overdue | No unimplemented notification; no conversion to producer/provider attention | D1/D3 #239/Suite |
 | P08 | Ordinary whole-workspace backup | Actual Suite backup/restore must preserve .pds/notes/v1/ bytes, including conflict evidence | D2/D4 #244/Suite |
-| P09 | Actual work/home file sync | Bidirectional completed sync, stale edit refusal and conflict evidence preservation; no separate export | D2/D4 #244 |
+| P09 | Shared workspace Notes behavior | Owner-established ordinary workspace synchronization; deterministic stale edit refusal and conflict evidence preservation. Dedicated physical Notes trial waived 2026-11-28; no separate export or provider conflict guarantee | D2/D4 #244 |
 | P10 | Core admin menu adds/edits/removes student | Same guarded preview/teacher-confirm/fresh-state/refusal semantics as Core authoritative service, no private roster clone | D1/D2 #241–#242 |
 | P11 | Core Notes/admin meaningful menu mutation | Equivalent noninteractive `pds-core` command invoking same guarded service, compatible failure codes; no `:notes` shell alias | D1/D2 #240–#242 |
 | P12 | `pds`, `core`, `pds-core` direct commands and producer CLIs | Existing options/flags/exit behavior preserved; unattended invocation never prompts or writes unexpectedly | D2/D4 #237–#244/Suite |
