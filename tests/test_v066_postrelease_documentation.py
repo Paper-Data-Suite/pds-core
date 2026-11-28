@@ -35,11 +35,11 @@ def test_current_installation_guidance_points_to_published_version() -> None:
     assert "## [0.6.6] - Pending release" not in changelog
 
 
-def test_v066_compatibility_matrix_active_but_historical_preserved() -> None:
+def test_v066_compatibility_matrix_preserved_historically() -> None:
     docs = (ROOT / "docs/released_consumer_compatibility.md").read_text(
         encoding="utf-8"
     )
-    assert "## Active Core v0.6.6 qualification (#232)" in docs
+    assert "## Historical Core v0.6.6 qualification (#232)" in docs
     assert "tests/fixtures/released_consumers/v3/manifest.json" in docs
     assert "## Historical Core v0.6.5 qualification (#229)" in docs
     assert "## Historical Core v0.6.4 qualification (#226)" in docs
@@ -48,4 +48,4 @@ def test_v066_compatibility_matrix_active_but_historical_preserved() -> None:
     assert (ROOT / "tests/fixtures/released_consumers/v3/manifest.json").is_file()
     with (ROOT / "pyproject.toml").open("rb") as stream:
         metadata = tomllib.load(stream)
-    assert metadata["project"]["version"] == "0.6.6"
+    assert metadata["project"]["version"] == "0.6.7"

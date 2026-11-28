@@ -1,14 +1,26 @@
 # Released-consumer compatibility qualification
 
-## Active Core v0.6.6 qualification (#232)
+## Active Core v0.6.7 candidate qualification (#244)
+
+The candidate fixture is
+`tests/fixtures/released_consumers/v4/manifest.json`. It pins current
+GitHub Release wheel asset digests for ScoreForm 0.13.0, Quillan 0.10.6,
+Concord 0.3.4, Meridian 0.4.3, Vitrine 0.4.0 and Suite 0.1.0. Their
+authenticated wheel metadata declares Core requirements ending below 0.7,
+so 0.6.7 satisfies their ordinary dependency bounds. The exact-wheel
+qualifier must still run; Suite's separately managed exact installed
+composition remains pinned to Core 0.6.3 and is not upgraded by this check.
+No consumer adoption of the new teacher-experience APIs is implied.
+
+## Historical Core v0.6.6 qualification (#232)
 
 Core v0.6.6 was published on October 14, 2026 (Eastern Time), from
 qualified source commit `35af5d0642e84a625cd143285c4ef6de98dbcca4`
 after PR #233 and post-merge CI passed. The versioned, frozen candidate
 fixture is `tests/fixtures/released_consumers/v3/manifest.json`. The
-current CI gate qualifies the exact v0.6.6 wheel against this v3 fixture.
-The v2 (Core 0.6.5) and v1 (Core 0.6.4) fixtures remain immutable
-historical evidence, not the active candidate matrices. The released
+release CI gate qualified the exact v0.6.6 wheel against this v3 fixture.
+The v3 (Core 0.6.6), v2 (Core 0.6.5), and v1 (Core 0.6.4) fixtures remain immutable
+historical evidence, not the active candidate matrix. The released
 Core tag, wheel and source distribution are verified separately:
 
 [Core v0.6.6 GitHub Release](https://github.com/Paper-Data-Suite/pds-core/releases/tag/v0.6.6).

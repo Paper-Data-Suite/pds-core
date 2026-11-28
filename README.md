@@ -204,7 +204,9 @@ without loading unrelated factories or invoking attention.
 **The published v0.6.6 wheel predates these APIs.** Merged source and
 prior candidate-wheel acceptance do not establish official release
 availability, consumer adoption or real work/home synchronization.
-Core #244 tracks the consolidated release and remaining physical gates.
+Core #244 tracks the consolidated v0.6.7 candidate. The owner waived a
+dedicated physical Notes sync trial; deterministic Notes safety and actual
+Suite backup/restore inclusion are separately qualified.
 
 ## Current Status
 

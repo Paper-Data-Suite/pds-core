@@ -49,12 +49,12 @@ def test_v063_release_tooling_remains_historical_while_ci_uses_v066() -> None:
 
     assert (ROOT / "scripts/verify_v064_release_artifacts.py").is_file()
     assert (ROOT / "scripts/verify_v064_installed_acceptance.py").is_file()
-    assert "scripts/verify_v066_release_artifacts.py" in workflow
-    assert "scripts/verify_v066_installed_acceptance.py" in workflow
+    assert "scripts/verify_v067_release_artifacts.py" in workflow
+    assert "scripts/verify_v067_installed_acceptance.py" in workflow
     assert "scripts/verify_v064_release_artifacts.py" not in workflow
     assert "scripts/verify_v064_installed_acceptance.py" not in workflow
-    assert "pds_core-0.6.6-py3-none-any.whl" in workflow
-    assert "tests/fixtures/released_consumers/v3/manifest.json" in workflow
+    assert "pds_core-0.6.7-py3-none-any.whl" in workflow
+    assert "tests/fixtures/released_consumers/v4/manifest.json" in workflow
     assert "python -m build --wheel" in workflow
     assert "scripts/qualify_released_consumers.py" in workflow
     assert "scripts/build_v062_provisional_candidate.py" not in workflow
