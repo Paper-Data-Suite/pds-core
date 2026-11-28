@@ -25,9 +25,9 @@ def test_published_release_documentation_binds_exact_source_and_assets() -> None
 
 def test_current_installation_guidance_points_to_published_version() -> None:
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    assert "Core v0.6.6 is the latest published Core release" in readme
-    assert "Core v0.6.5 remains an immutable historical release" in readme
-    assert "pds-core>=0.6.6,<0.7" in readme
+    assert "Core v0.6.7 is the latest published Core release" in readme
+    assert "Core v0.6.6 remains an immutable historical release" in readme
+    assert "pds-core>=0.6.7,<0.7" in readme
     assert "directory junction alias" in readme
     assert "do not install the v0.6.6 candidate" not in readme
     changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")

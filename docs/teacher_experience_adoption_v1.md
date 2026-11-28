@@ -1,8 +1,8 @@
-# Core teacher-experience v1 — Source integration and release/adoption boundaries
+# Core teacher-experience v1 — Released integration and adoption boundaries
 
 **Issue:** [Core #237](https://github.com/Paper-Data-Suite/pds-core/issues/237) · **Contract:** [`pds_core.teacher_experience/1`](teacher_experience_contract_v1.md) · **Decision:** [ADR 0005](decisions/0005-adopt-versioned-teacher-experience-public-interfaces.md)
 
-**Status:** Core #237, #239–#242 implemented and merged. Core #244 owns consolidated official release qualification. This is not evidence of producer/Suite adoption.
+**Status:** Core #237, #239–#242 implemented and published in verified Core v0.6.7 through #244. This is not evidence of producer/Suite adoption.
 
 ## 1. Capabilities and what they mean
 
@@ -16,10 +16,10 @@
 | Guarded roster edits and classroom menu | `classroom.roster_edits.v1`, `classroom.menu.v1` |
 | Separate Notes portability | Reserved, not implemented or advertised |
 
-The seven non-reserved tokens are implemented in merged source. They do
-not attest publisher provenance, workspace authorization, released
-availability, or independent consumer adoption. Published Core 0.6.6
-predates these modules. Use #244 for exact candidate/release evidence
+The seven non-reserved tokens are present in the official v0.6.7 wheel. A
+capability inquiry alone does not attest publisher provenance, workspace
+authorization or independent consumer adoption. Historical Core 0.6.6
+predates these modules. Use the [v0.6.7 release notes](releases/v0.6.7.md) for exact release evidence
 and the [Notes CLI](notes_cli_240.md) for direct commands. Notes follows
 the selected shared workspace and its permissions; there is no OS-local
 owner store or separate export service.
@@ -83,7 +83,7 @@ Input provenance matters. Supply `PromptKind.MENU_CHOICE` only for an explicitly
 ## 4. D0–D4 evidence and next qualification
 
 - D0: accepted #236 contract and ADR.
-- D1/D2: merged #237, #239–#242 source and historical candidate evidence; #244 requalifies the versioned integrated wheel/sdist, deterministic Notes safety and actual Suite backup/restore. The owner waived a dedicated physical Notes transport trial on 2026-11-28.
+- D1/D2: #244 qualified the exact published v0.6.7 wheel/sdist, deterministic Notes safety and genuine Suite backup/restore custody. The owner waived a dedicated physical Notes transport trial on 2026-11-28.
 - D3: every independent consumer must qualify its own installed Core, adopted prompts, N/W collisions and private work/student/revision/permission refresh on every return.
 - D4: Suite composition and physical classroom journeys remain separate; synthetic producer-like Core tests do not prove actual adoption.
 

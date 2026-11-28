@@ -201,24 +201,23 @@ producer record ownership remain intact. Core #249 also adds
 `diagnose_selected_core_provider` for exact-owner provider diagnosis
 without loading unrelated factories or invoking attention.
 
-**The published v0.6.6 wheel predates these APIs.** Merged source and
-prior candidate-wheel acceptance do not establish official release
-availability, consumer adoption or real work/home synchronization.
-Core #244 tracks the consolidated v0.6.7 candidate. The owner waived a
-dedicated physical Notes sync trial; deterministic Notes safety and actual
-Suite backup/restore inclusion are separately qualified.
+**These APIs are available in the verified v0.6.7 release wheel.** Their
+availability does not establish consumer adoption or a Notes-specific
+cross-device synchronization trial. The owner waived that physical trial;
+deterministic Notes safety and actual Suite backup/restore inclusion passed.
 
 ## Current Status
 
-Core v0.6.6 is the latest published Core release (Core #232, PR #233). Core v0.6.5 remains an immutable historical release and qualification baseline.
+Core v0.6.7 is the latest published Core release (Core #244, PR #254).
+Core v0.6.6 remains an immutable historical release and qualification baseline.
 
 The new Windows local-viewer handoff uses short per-user junctions for deep PDF, HTML and folder paths, preserving canonical source bytes. See [published v0.6.6 release notes](docs/releases/v0.6.6.md).
 
 ## Installation
 
-Core v0.6.6 requires Python 3.11 or newer. Install the exact verified wheel from the [published GitHub Release](https://github.com/Paper-Data-Suite/pds-core/releases/tag/v0.6.6); do not substitute a temporary or unpublished candidate wheel.
+Core v0.6.7 requires Python 3.11 or newer. Install the exact verified wheel from the [published GitHub Release](https://github.com/Paper-Data-Suite/pds-core/releases/tag/v0.6.7) and check its SHA-256 against the release assets. See the [v0.6.7 release notes](docs/releases/v0.6.7.md) and [downstream handoff](docs/issue244_v067_downstream_handoff.md).
 
-Existing consumers may retain compatible `pds-core>=0.6,<0.7` dependency ranges. Consumers requiring the corrected long-path Windows opener should adopt `pds-core>=0.6.6,<0.7` after final qualification and release. No file or workspace migration is required.
+Existing consumers may retain compatible `pds-core>=0.6,<0.7` dependency ranges. Consumers adopting the new teacher-experience or exact-owner diagnosis APIs should require `pds-core>=0.6.7,<0.7` and perform their own installed qualification. Suite v0.1.0's exact managed composition remains Core v0.6.3 until Suite separately updates it. No file or workspace migration is required.
 
 ## Development Validation
 
@@ -234,8 +233,8 @@ suite, Ruff, strict mypy, and repository-hygiene checks. A separate bounded job
 builds the wheel and source distribution and verifies the installed wheel from
 outside the source checkout.
 
-Core v0.6.6 is distributed through its verified GitHub Release. This release
-does not publish to PyPI. Earlier v0.6.4 and v0.6.5 assets are preserved.
+Core v0.6.7 is distributed through its verified GitHub Release. This release
+does not publish to PyPI. Earlier Core release assets remain preserved.
 
 Active implementation guidance begins with
 [`docs/pds2_module_integration.md`](docs/pds2_module_integration.md). The
@@ -296,7 +295,7 @@ architecture decisions. ADR 0001 establishes PDS2 page-locator routing,
 persisted route registrations, module-qualified work identity, and the removal
 of PDS1 and OMR1 support; it is implemented by v0.5.0.
 
-See [`docs/audits/v0.6.2-suite-shell-api-audit.md`](docs/audits/v0.6.2-suite-shell-api-audit.md) for the historical Phase 1 suite-shell API audit and evidence-backed v0.6.2 scope reductions. See [`docs/releases/v0.6.4.md`](docs/releases/v0.6.4.md) for the historical #226 release, [`docs/releases/v0.6.6.md`](docs/releases/v0.6.6.md) for the current release, and [`docs/released_consumer_compatibility.md`](docs/released_consumer_compatibility.md) for exact released-consumer qualification.
+See [`docs/audits/v0.6.2-suite-shell-api-audit.md`](docs/audits/v0.6.2-suite-shell-api-audit.md) for the historical Phase 1 suite-shell API audit and evidence-backed v0.6.2 scope reductions. See [`docs/releases/v0.6.4.md`](docs/releases/v0.6.4.md) for the historical #226 release, [`docs/releases/v0.6.7.md`](docs/releases/v0.6.7.md) for the current release, and [`docs/released_consumer_compatibility.md`](docs/released_consumer_compatibility.md) for exact released-consumer qualification.
 
 ## Guarded Roster Import CLI
 

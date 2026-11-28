@@ -1,16 +1,18 @@
 # Released-consumer compatibility qualification
 
-## Active Core v0.6.7 candidate qualification (#244)
+## Active published Core v0.6.7 qualification (#244)
 
-The candidate fixture is
+The versioned release fixture is
 `tests/fixtures/released_consumers/v4/manifest.json`. It pins current
 GitHub Release wheel asset digests for ScoreForm 0.13.0, Quillan 0.10.6,
 Concord 0.3.4, Meridian 0.4.3, Vitrine 0.4.0 and Suite 0.1.0. Their
 authenticated wheel metadata declares Core requirements ending below 0.7,
-so 0.6.7 satisfies their ordinary dependency bounds. The exact-wheel
-qualifier must still run; Suite's separately managed exact installed
+so 0.6.7 satisfies their ordinary dependency bounds. The exact published
+wheel passed the six-row qualifier; Suite's separately managed exact installed
 composition remains pinned to Core 0.6.3 and is not upgraded by this check.
-No consumer adoption of the new teacher-experience APIs is implied.
+No consumer adoption of the new teacher-experience APIs is implied. See the
+[published release notes](releases/v0.6.7.md) and
+[downstream handoff](issue244_v067_downstream_handoff.md).
 
 ## Historical Core v0.6.6 qualification (#232)
 

@@ -2,7 +2,7 @@
 
 **Contract ID:** `pds_core.teacher_experience/1`
 
-**Status:** Accepted v1 contract (Core #236); non-reserved capabilities implemented and merged by #237, #239–#242. Consolidated official release qualification remains #244.
+**Status:** Accepted v1 contract (Core #236); seven non-reserved capabilities published in verified Core v0.6.7 under #244. Consumer adoption remains independent.
 
 **Source baseline:** Core `main` `bf3e6c08dd3f51e47cdbe56b11a3873a9d4491b3` (`pds-core` 0.6.6)
 
@@ -14,7 +14,7 @@
 
 **Implementing issues:** Core #237–#244; consuming Suite #51/#15 and separately qualified producers
 
-> **Release boundary.** The following v1 public symbols exist in merged source and were tested in development candidates; they are absent from the published Core 0.6.6 wheel. No producer or Suite release may claim adoption on the strength of this document. #244 owns consolidated release qualification, including deterministic Notes safety and actual Suite backup/restore. The owner waived a dedicated physical Notes sync trial on 2026-11-28. The accepted signatures and ownership boundaries remain normative.
+> **Release boundary.** The following v1 public symbols are available in the verified Core v0.6.7 wheel; the earlier v0.6.6 wheel predates them. No producer or Suite release may claim adoption on the strength of this document or Core publication alone. #244 qualified deterministic Notes safety and actual Suite backup/restore inclusion. The owner waived a dedicated physical Notes sync trial on 2026-11-28. The accepted signatures and ownership boundaries remain normative.
 
 ## 1. Contract identity, authority and release boundaries
 
@@ -33,7 +33,7 @@ The existing `parse_navigation_choice(...)` continues to strip/casefold a one-le
 
 ## 2. v1 public surface — exact symbols and signatures
 
-These names are normative **implemented source interfaces**, not importable from the published v0.6.6 wheel. `TextIO`, `Literal`, `Enum`, and `dataclass` have their usual Python 3.11 meanings. Static types below define the API boundary; implementations may use private helpers without changing these public shapes.
+These names are normative **published v0.6.7 interfaces** and are absent from the historical v0.6.6 wheel. `TextIO`, `Literal`, `Enum`, and `dataclass` have their usual Python 3.11 meanings. Static types below define the API boundary; implementations may use private helpers without changing these public shapes.
 
 ### 2.1 `pds_core.teacher_experience`: version and capability declaration
 

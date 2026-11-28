@@ -1,6 +1,6 @@
-# Core #249 — Exact-owner provider diagnosis (source candidate)
+# Core #249 — Exact-owner provider diagnosis (published v0.6.7)
 
-**Scope:** additive public Core API to unblock Suite [#21](https://github.com/Paper-Data-Suite/pds-paper-data-suite/issues/21). **Status: source qualified; prior PR CI passed 13/13 before branch reconciliation. Reconciled-branch CI and consolidated installed-release qualification remain pending (#244 for release).** Nothing in Core v0.6.6's existing official release wheel has changed.
+**Scope:** additive public Core API to unblock Suite [#21](https://github.com/Paper-Data-Suite/pds-paper-data-suite/issues/21). **Status: published in verified Core v0.6.7 under #244.** Historical Core v0.6.6 does not include this API. Suite's own exact installed composition and provider trust gates remain separate.
 
 ## Public entry point
 
@@ -68,4 +68,4 @@ Use a separate worktree or checked-out clean branch `249-exact-owner-provider-di
 }
 ```
 
-After source qualification, build and hash an isolated candidate wheel for local smoke testing. The official Core release is deferred to the single consolidated qualification under #244; re-pin Suite #21 only after that published wheel passes installed acceptance. Merging #249 source does not authorize a release, a Suite callback, or production integration.
+The source-stage candidate wheel and focused tests preceded the single consolidated release. The official v0.6.7 wheel has now passed installed acceptance and independent published-asset verification. Suite #21 may adopt the public API only after updating and qualifying its own exact installed composition, selected provider provenance, workspace authorization and read-only attention gates. Core publication alone does not authorize a Suite callback or production integration.
