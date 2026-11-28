@@ -30,7 +30,7 @@ def test_v067_candidate_fixture_is_exact_and_admitted() -> None:
         assert item.release.sha256_source == "github-release-asset-digest"
 
 
-def test_v067_candidate_release_tooling_and_pending_status() -> None:
+def test_v067_published_release_tooling_and_exact_identity() -> None:
     workflow = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
     release = (ROOT / "docs/releases/v0.6.7.md").read_text(encoding="utf-8")
     for script in (
@@ -41,5 +41,9 @@ def test_v067_candidate_release_tooling_and_pending_status() -> None:
         assert (ROOT / "scripts" / script).is_file()
     assert (ROOT / "scripts/write_v067_release_checksums.py").is_file()
     assert "tests/fixtures/released_consumers/v4/manifest.json" in workflow
-    assert "Candidate; merge, tag, GitHub Release" in release
-    assert "Do not install this unpublished" in release
+    assert "Published and verified" in release
+    assert "releases/tag/v0.6.7" in release
+    assert "0431ecb992898772f150dbda761c411f00a7ec21" in release
+    assert "f97b9d07f543953509e423431084060454013bc5" in release
+    assert "f2e6cc3ce38683a9eb574782a6f61369be0f237ed4d19dd3e6a3fd55596dd0dd" in release
+    assert "a9d633c0620b7cc1a03b0011cea85b1ee8f727338194e455afaa77e6423241ff" in release

@@ -1,6 +1,6 @@
 # ADR 0005: Adopt Versioned Core Teacher-Experience Public Interfaces
 
-**Status:** Accepted — public teacher-experience architecture and interface contract; merged Core implementation, consolidated release #244 and independent consumer qualification pending.
+**Status:** Accepted — public teacher-experience architecture and interface contract; Core implementation published in verified v0.6.7 under #244. Independent consumer adoption remains pending.
 
 **Date:** October 21, 2026
 
@@ -36,7 +36,7 @@ The first planned stable import paths are:
 - `pds_core.teacher_ui` — pure header rendering and explicitly streamed printing.
 - `pds_core.teacher_commands` — pure parser of an opt-in shared command on a declared eligible prompt.
 
-The exact signatures, fields, enums, defaults and capability tokens are specified in [`teacher_experience_contract_v1.md`](../teacher_experience_contract_v1.md). The seven non-reserved tokens are implemented in merged Core under #237, #239–#242; official release qualification remains #244. No source documentation, ADR status or import-name choice makes them available in Core 0.6.6.
+The exact signatures, fields, enums, defaults and capability tokens are specified in [`teacher_experience_contract_v1.md`](../teacher_experience_contract_v1.md). The seven non-reserved tokens are implemented under #237, #239–#242 and published in verified Core v0.6.7 under #244. They remain unavailable in historical Core 0.6.6. No source documentation, ADR status or import-name choice establishes independent consumer adoption.
 
 ### 2. Header is presentation only
 
@@ -66,11 +66,11 @@ The normative in-process, typed seam is specified in contract v1 §4:
 
 The **calling module** owns its suspension/continuation and exact revalidation of workspace, class, roster, student/work selection, producer revision and permissions after return. Core resolves its own canonical authority; an empty change scope does not exempt a caller from reload before consequential action. Switching workspaces invalidates subordinate selections, and `M/Q` requests are handled by the caller's existing menu/quit conventions. See the synthetic Quillan→Notes→Quillan and caller→Core administration→caller traces in contract §4.7–4.8.
 
-The shared-menu public signatures are **planned, not importable in Core 0.6.6**. Core #239–#242 must qualify the actual service and menu capabilities before a consumer enables them. Future durable operations also require deterministic direct `pds-core` CLI routes over the same services. No cross-process return or Suite launch trust is implied.
+The shared-menu public signatures are **available in Core v0.6.7**, after exact installed qualification; they are absent from historical Core 0.6.6. A consumer must qualify its own adopted calls and menu return behavior. Durable operations have deterministic direct `pds-core` CLI routes over the same services. No cross-process return or Suite launch trust is implied.
 
 ### 6. Workspace Notes are not academic records
 
-Initial Notes & Tasks types are **Idea / Task / Reflection**. Records live in the existing selected PDS workspace at `.pds/notes/v1/`, with no first-release structured student IDs or automatic student links. Note bodies are not module attention or canonical evidence, and an overdue personal Task is not a module warning. Privacy follows workspace/sync access. Suite whole-workspace backup inclusion and real two-computer sync behavior are #244 release gates. Storage and service belong to Core #239; menu/CLI to #240. The ADR records the decision; merged #239/#240 implements it. The superseded #238/#243 design remains historical only.
+Initial Notes & Tasks types are **Idea / Task / Reflection**. Records live in the existing selected PDS workspace at `.pds/notes/v1/`, with no first-release structured student IDs or automatic student links. Note bodies are not module attention or canonical evidence, and an overdue personal Task is not a module warning. Privacy follows workspace/sync access. #244 verified genuine Suite whole-workspace backup inclusion and deterministic Notes safety. The owner waived a dedicated physical two-machine Notes sync trial on 2026-11-28; no transport or provider-conflict guarantee is claimed. Storage and service belong to Core #239; menu/CLI to #240. The superseded #238/#243 design remains historical only.
 
 ### 7. Direct CLI and historical behavior remain compatible
 

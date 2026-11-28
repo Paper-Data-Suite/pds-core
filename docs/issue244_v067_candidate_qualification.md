@@ -1,9 +1,8 @@
 # Core #244 — v0.6.7 candidate qualification
 
-**Status:** Local candidate gates passed on Windows. PR #254 tracks exact-head
-Windows and Ubuntu CI. Owner review, merge, post-merge qualification, and
-publication are separate gates. This document does not identify a published
-release.
+**Status:** Historical prepublication candidate evidence. PR #254, post-merge
+CI and official publication subsequently passed; see the
+[v0.6.7 release notes](releases/v0.6.7.md) for final source and asset identity.
 
 ## Source and scope
 
@@ -64,11 +63,10 @@ encryption, cross-device transport, distributed locking or provider conflict
 resolution. The owner waived the Notes-specific physical sync trial; no such
 trial was performed.
 
-## Remaining release gates
+## Subsequent release gates
 
-The PR CI matrix must pass at its final head, including Ubuntu's four mandatory
-symlink boundary cases without skips. Inspect final PR evidence before owner
-approval. After approved merge, repeat
-the established exact merged-source build and asset checks, then publish the
-official tag and release only with separate owner approval as requested in
-issue #244. Downstream Suite and producer adoption remain separate work.
+The final PR CI matrix passed, including Ubuntu's four mandatory symlink
+boundary cases without skips. The owner approved merge and publication.
+Exact merged-source build, installed checks, consumer qualification and
+independent published-asset verification passed. Final identities are in the
+release notes. Downstream Suite and producer adoption remain separate work.

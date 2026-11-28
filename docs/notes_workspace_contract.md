@@ -1,6 +1,6 @@
 # Core #239 — Workspace-native Notes & Tasks contract
 
-**Status:** Implemented and merged by #239/#240; candidate source advertises Notes capabilities. Published v0.6.6 does not include them. #244 owns consolidated release, deterministic Notes safety and actual Suite backup/restore inclusion. The owner waived the dedicated physical cross-device Notes trial on 2026-11-28.
+**Status:** Implemented by #239/#240 and published in verified Core v0.6.7. Historical v0.6.6 does not include Notes. #244 qualified deterministic Notes safety and actual Suite backup/restore inclusion. The owner waived the dedicated physical cross-device Notes trial on 2026-11-28.
 
 ## Non-negotiable location
 

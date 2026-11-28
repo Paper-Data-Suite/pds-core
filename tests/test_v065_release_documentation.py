@@ -56,8 +56,8 @@ def test_v065_release_notes_and_candidate_label_are_accurate() -> None:
     assert "pr #230" in notes.lower()
     assert "has not yet been tagged or published" in notes.lower()
     assert "not yet tagged, merged or released" not in notes.lower()
-    assert "v0.6.5" in readme and "v0.6.6" in readme
-    assert "Core v0.6.6 is the latest published Core release" in readme
+    assert "v0.6.6" in readme and "v0.6.7" in readme
+    assert "Core v0.6.7 is the latest published Core release" in readme
     assert "on the #229 release-preparation branch" not in readme
     assert "v0.6.5" in changelog or "0.6.5" in changelog
     assert "version is now set to 0.6.5" in plan
