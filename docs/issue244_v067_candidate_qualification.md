@@ -1,8 +1,9 @@
 # Core #244 — v0.6.7 candidate qualification
 
-**Status:** Local candidate gates passed on Windows; exact PR-head Windows and
-Ubuntu CI, owner review, merge, post-merge qualification, and publication are
-pending. This document does not identify a published release.
+**Status:** Local candidate gates passed on Windows. PR #254 tracks exact-head
+Windows and Ubuntu CI. Owner review, merge, post-merge qualification, and
+publication are separate gates. This document does not identify a published
+release.
 
 ## Source and scope
 
@@ -22,6 +23,7 @@ sync trial; it does not waive local safety or genuine Suite backup/restore.
 | Repository Ruff and strict mypy | Passed; 393 typed source files |
 | Candidate wheel and sdist build, exact artifact inspection, Twine | Passed |
 | Isolated wheel and sdist installation, `pip check`, v0.6.7 installed acceptance | Passed in both environments |
+| Exact committed-source archive wheel/sdist classroom qualification at `7363b5f97d35a9c3132c1565bb50ad1cf46604f8` | Passed in both environments |
 | Isolated wheel Notes menu and CLI lifecycle, exit codes 2/3/4/5, conflict preservation | Passed |
 | Six authenticated released consumer wheels, isolated installation, public contracts and CLI | All six passed |
 
@@ -64,9 +66,9 @@ trial was performed.
 
 ## Remaining release gates
 
-Require exact committed-source wheel/sdist qualification, the complete PR CI
-matrix and Ubuntu's four mandatory symlink boundary cases without skips.
-Inspect final PR evidence before owner approval. After approved merge, repeat
+The PR CI matrix must pass at its final head, including Ubuntu's four mandatory
+symlink boundary cases without skips. Inspect final PR evidence before owner
+approval. After approved merge, repeat
 the established exact merged-source build and asset checks, then publish the
 official tag and release only with separate owner approval as requested in
 issue #244. Downstream Suite and producer adoption remain separate work.
