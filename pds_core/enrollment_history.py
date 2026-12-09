@@ -1,0 +1,361 @@
+"""Explicit, scope-bound enrollment-history administration.
+
+Opt-in services reuse existing roster validation and locking. Legacy callers
+remain unchanged. The caller must ensure exclusive classroom administration
+against older, external or uncoordinated class-pair writers.
+"""
+from __future__ import annotations
+
+import hashlib
+from dataclasses import dataclass
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Literal
+from uuid import uuid4
+
+from pds_core._enrollment_history import (
+    EnrollmentHistoryError,
+    EnrollmentRecord,
+    EnrollmentScope,
+    MembershipState,
+    record_digest,
+)
+from pds_core._enrollment_history_storage import (
+    HistoryInventory,
+    cleanup_finalized_preparation_locked,
+    finalize_live_transition_locked,
+    prepare_transition_locked,
+    read_history,
+    write_baseline_locked,
+)
+from pds_core._roster_write_lock import acquire_roster_write_lock
+from pds_core.class_metadata import load_class_metadata_for_class
+from pds_core.roster_edits import (
+    StudentRosterChange,
+    _plan,
+    _validated_scope,
+)
+from pds_core.roster_imports import (
+    RosterImportCandidate,
+    _load_current_state,
+    _require_candidate_class,
+    _roster_state_token,
+    _validated_candidate,
+)
+from pds_core.rosters import Roster, _write_roster_unlocked
+from pds_core.routes import class_metadata_path
+
+
+class EnrollmentCommitError(EnrollmentHistoryError):
+    """An operation failed; outcome distinguishes uncertainty from known progress."""
+
+    def __init__(
+        self, message: str,
+        outcome: Literal["no_change", "history_uncertain", "roster_uncertain",
+                         "roster_committed_history_uncertain"],
+    ) -> None:
+        self.outcome = outcome
+        super().__init__(message)
+
+
+@dataclass(frozen=True, slots=True)
+class EnrollmentReview:
+    workspace_root: Path
+    scope: EnrollmentScope
+    metadata_digest: str
+    current: MembershipState
+    history_head: str | None
+    pending_digest: str | None
+
+
+@dataclass(frozen=True, slots=True)
+class EnrollmentMutationReview:
+    baseline: EnrollmentReview
+    candidate: MembershipState
+
+
+@dataclass(frozen=True, slots=True)
+class EnrollmentCommitReceipt:
+    scope: EnrollmentScope
+    outcome: Literal["baseline_established", "no_change", "committed",
+                     "finalized_preparation_cleaned"]
+    roster_token: str
+    history_head: str
+
+
+def _membership(roster: Roster | None, token: str) -> MembershipState:
+    ids = () if roster is None else tuple(sorted(s.student_id for s in roster.students))
+    return MembershipState(token, ids)
+
+
+def _metadata_digest(path: Path) -> str:
+    with path.open("rb") as handle:
+        raw = handle.read(65537)
+    if len(raw) > 65536:
+        raise EnrollmentHistoryError("Class metadata exceeds review bound.")
+    return hashlib.sha256(raw).hexdigest()
+
+
+def _observe(
+    workspace_root: str | Path, class_id: str, school_year: str,
+) -> tuple[EnrollmentReview, HistoryInventory]:
+    root, _path = _validated_scope(workspace_root, class_id)
+    metadata_path = class_metadata_path(root, class_id)
+    before = _metadata_digest(metadata_path)
+    metadata = load_class_metadata_for_class(root, class_id)
+    if metadata.school_year != school_year:
+        raise EnrollmentHistoryError("Class metadata does not match requested year.")
+    scope = EnrollmentScope(class_id, school_year, metadata.created_at)
+    roster, token = _load_current_state(root, class_id)
+    current = _membership(roster, token)
+    inventory = read_history(root, scope)
+    _validated_scope(root, class_id)
+    roster_again, token_again = _load_current_state(root, class_id)
+    if (_metadata_digest(metadata_path) != before
+            or _membership(roster_again, token_again) != current
+            or read_history(root, scope) != inventory):
+        raise EnrollmentHistoryError("Class state changed during observation.")
+    return EnrollmentReview(
+        root, scope, before, current,
+        None if inventory.head is None else record_digest(inventory.head),
+        None if inventory.pending is None else record_digest(inventory.pending),
+    ), inventory
+
+
+def plan_enrollment_baseline(
+    workspace_root: str | Path, class_id: str, school_year: str,
+) -> EnrollmentReview:
+    """Review existing membership without writing or claiming earlier membership."""
+    review, inventory = _observe(workspace_root, class_id, school_year)
+    if inventory != HistoryInventory():
+        raise EnrollmentHistoryError("Enrollment history already exists or needs recovery.")
+    return review
+
+
+def _require_confirmation(confirmed: bool) -> None:
+    if confirmed is not True:
+        raise EnrollmentHistoryError("Explicit confirmation is required.")
+
+
+def _fresh(review: EnrollmentReview) -> HistoryInventory:
+    observed, inventory = _observe(
+        review.workspace_root, review.scope.class_id, review.scope.school_year,
+    )
+    if observed != review:
+        raise EnrollmentHistoryError("Reviewed enrollment state changed; review again.")
+    return inventory
+
+
+def _receipt(
+    record: EnrollmentRecord,
+    outcome: Literal["baseline_established", "no_change", "committed",
+                     "finalized_preparation_cleaned"],
+) -> EnrollmentCommitReceipt:
+    return EnrollmentCommitReceipt(
+        record.scope, outcome, record.after.roster_token, record_digest(record),
+    )
+
+
+def commit_enrollment_baseline(
+    review: EnrollmentReview, *, confirmed: bool,
+) -> EnrollmentCommitReceipt:
+    """Establish only the explicitly reviewed current observation."""
+    _require_confirmation(confirmed)
+    root, path = _validated_scope(review.workspace_root, review.scope.class_id)
+    with acquire_roster_write_lock(path):
+        if _fresh(review) != HistoryInventory():
+            raise EnrollmentHistoryError("Enrollment history already exists.")
+        record = EnrollmentRecord(
+            review.scope, 0, uuid4().hex, datetime.now(timezone.utc),
+            "baseline", None, None, review.current,
+        )
+        try:
+            write_baseline_locked(root, record)
+            observed, inventory = _observe(root, review.scope.class_id, review.scope.school_year)
+            if (observed.current != review.current
+                    or observed.metadata_digest != review.metadata_digest
+                    or inventory != HistoryInventory((record,))):
+                raise EnrollmentHistoryError("Baseline observation no longer matches.")
+        except Exception as error:
+            raise EnrollmentCommitError(
+                "Baseline publication uncertain; inspect history before retry.",
+                "history_uncertain",
+            ) from error
+        return _receipt(record, "baseline_established")
+
+
+def _require_coherent(review: EnrollmentReview, inventory: HistoryInventory) -> EnrollmentRecord:
+    head = inventory.head
+    if inventory.pending is not None or head is None or head.after != review.current:
+        raise EnrollmentHistoryError("Enrollment history absent, stale or requires recovery.")
+    return head
+
+
+def _candidate_state(candidate: Roster, class_id: str) -> MembershipState:
+    _require_candidate_class(candidate, class_id)
+    return _membership(candidate, _roster_state_token(candidate))
+
+
+def plan_enrollment_import(
+    workspace_root: str | Path, class_id: str, school_year: str,
+    candidate: RosterImportCandidate,
+) -> EnrollmentMutationReview:
+    """Opt-in full-roster preview with exact history and metadata binding."""
+    review, inventory = _observe(workspace_root, class_id, school_year)
+    _require_coherent(review, inventory)
+    return EnrollmentMutationReview(
+        review, _candidate_state(_validated_candidate(candidate), class_id),
+    )
+
+
+def plan_enrollment_edit(
+    workspace_root: str | Path, class_id: str, school_year: str,
+    change: StudentRosterChange,
+) -> EnrollmentMutationReview:
+    """Opt-in single-student preview, using existing stable-ID edit rules."""
+    review, inventory = _observe(workspace_root, class_id, school_year)
+    _require_coherent(review, inventory)
+    if not isinstance(change, StudentRosterChange):
+        raise EnrollmentHistoryError("Expected validated student change.")
+    root, path = _validated_scope(workspace_root, class_id)
+    preview, candidate = _plan(
+        root, path, class_id, change,
+        expected_current_state_token=review.current.roster_token,
+    )
+    if preview.current_state_token != review.current.roster_token:
+        raise EnrollmentHistoryError("Roster changed during edit review.")
+    _fresh(review)
+    return EnrollmentMutationReview(review, _candidate_state(candidate, class_id))
+
+
+def _commit_locked(
+    review: EnrollmentMutationReview, candidate: Roster,
+) -> EnrollmentCommitReceipt:
+    baseline = review.baseline
+    root = baseline.workspace_root
+    class_id = baseline.scope.class_id
+    inventory = _fresh(baseline)
+    head = _require_coherent(baseline, inventory)
+    after = _candidate_state(candidate, class_id)
+    if after != review.candidate:
+        raise EnrollmentHistoryError("Candidate changed after review.")
+    if after == baseline.current:
+        return _receipt(head, "no_change")
+    record = EnrollmentRecord(
+        baseline.scope, head.sequence + 1, uuid4().hex, datetime.now(timezone.utc),
+        "transition" if after.student_ids != baseline.current.student_ids else "checkpoint",
+        record_digest(head), baseline.current, after,
+    )
+    _, path = _validated_scope(root, class_id)
+    try:
+        prepare_transition_locked(root, record)
+        observed, prepared = _observe(root, class_id, baseline.scope.school_year)
+        if (observed.current != baseline.current
+                or observed.metadata_digest != baseline.metadata_digest
+                or observed.scope != baseline.scope
+                or prepared != HistoryInventory(inventory.records, record)):
+            raise EnrollmentHistoryError("Prepared state changed before roster write.")
+    except Exception as error:
+        raise EnrollmentCommitError(
+            "History preparation failed or is uncertain; roster writer not invoked.",
+            "history_uncertain",
+        ) from error
+    try:
+        _write_roster_unlocked(path, candidate, overwrite=bool(baseline.current.student_ids))
+    except Exception as error:
+        raise EnrollmentCommitError(
+            "Roster write outcome uncertain; preparation retained. Do not blindly retry.",
+            "roster_uncertain",
+        ) from error
+    try:
+        observed, prepared = _observe(root, class_id, baseline.scope.school_year)
+        if (observed.current != after
+                or observed.metadata_digest != baseline.metadata_digest
+                or observed.scope != baseline.scope
+                or prepared != HistoryInventory(inventory.records, record)):
+            raise EnrollmentHistoryError("Post-write state does not match live operation.")
+        finalize_live_transition_locked(root, record)
+        observed, finalized = _observe(root, class_id, baseline.scope.school_year)
+        if (observed.current != after
+                or observed.metadata_digest != baseline.metadata_digest
+                or observed.scope != baseline.scope
+                or finalized != HistoryInventory((*inventory.records, record))):
+            raise EnrollmentHistoryError("Finalized state changed during verification.")
+    except Exception as error:
+        raise EnrollmentCommitError(
+            "Roster writer returned successfully; history finalization uncertain. Inspect before retry.",
+            "roster_committed_history_uncertain",
+        ) from error
+    return _receipt(record, "committed")
+
+
+def commit_enrollment_import(
+    review: EnrollmentMutationReview, candidate: RosterImportCandidate, *, confirmed: bool,
+) -> EnrollmentCommitReceipt:
+    """Commit a reviewed full roster with history under the existing writer lock."""
+    _require_confirmation(confirmed)
+    baseline = review.baseline
+    root, path = _validated_scope(baseline.workspace_root, baseline.scope.class_id)
+    with acquire_roster_write_lock(path):
+        if root != baseline.workspace_root:
+            raise EnrollmentHistoryError("Workspace changed after review.")
+        return _commit_locked(review, _validated_candidate(candidate))
+
+
+def commit_enrollment_edit(
+    review: EnrollmentMutationReview, change: StudentRosterChange, *, confirmed: bool,
+) -> EnrollmentCommitReceipt:
+    """Commit a reviewed exact individual edit using the existing edit planner."""
+    _require_confirmation(confirmed)
+    if not isinstance(change, StudentRosterChange):
+        raise EnrollmentHistoryError("Expected validated student change.")
+    baseline = review.baseline
+    class_id = baseline.scope.class_id
+    root, path = _validated_scope(baseline.workspace_root, class_id)
+    with acquire_roster_write_lock(path):
+        if root != baseline.workspace_root:
+            raise EnrollmentHistoryError("Workspace changed after review.")
+        _fresh(baseline)
+        _, candidate = _plan(
+            root, path, class_id, change,
+            expected_current_state_token=baseline.current.roster_token,
+        )
+        return _commit_locked(review, candidate)
+
+
+def plan_enrollment_recovery(
+    workspace_root: str | Path, class_id: str, school_year: str,
+) -> EnrollmentReview:
+    """Observe exact recovery state without inferring a pending write succeeded."""
+    review, inventory = _observe(workspace_root, class_id, school_year)
+    if inventory.pending is None:
+        raise EnrollmentHistoryError("No preparation to inspect.")
+    return review
+
+
+def cleanup_enrollment_recovery(
+    review: EnrollmentReview, *, confirmed: bool,
+) -> EnrollmentCommitReceipt:
+    """Only remove preparation already represented by a coherent finalized head."""
+    _require_confirmation(confirmed)
+    root, path = _validated_scope(review.workspace_root, review.scope.class_id)
+    with acquire_roster_write_lock(path):
+        inventory = _fresh(review)
+        record = inventory.head
+        if (record is None or not inventory.pending_matches_finalized
+                or record.after != review.current):
+            raise EnrollmentHistoryError(
+                "Unresolved preparation cannot be certified or removed automatically."
+            )
+        try:
+            cleanup_finalized_preparation_locked(root, record)
+            observed, after = _observe(root, review.scope.class_id, review.scope.school_year)
+            if (after != HistoryInventory(inventory.records)
+                    or observed.current != review.current
+                    or observed.metadata_digest != review.metadata_digest):
+                raise EnrollmentHistoryError("Recovery cleanup verification failed.")
+        except Exception as error:
+            raise EnrollmentCommitError(
+                "Recovery cleanup uncertain; inspect before retry.", "history_uncertain",
+            ) from error
+        return _receipt(record, "finalized_preparation_cleaned")

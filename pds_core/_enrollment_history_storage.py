@@ -219,8 +219,12 @@ def prepare_transition_locked(root: str | Path, record: EnrollmentRecord) -> Non
     if not history.records or history.pending is not None:
         raise EnrollmentHistoryError("Enrollment baseline absent or recovery required.")
     validate_chain((*history.records, record))
+    content = record_bytes(record)
+    # Reserve capacity for the transient coexistence of pending and final files.
+    if sum(len(record_bytes(item)) for item in history.records) + 2 * len(content) > _MAX_LEDGER_BYTES:
+        raise EnrollmentHistoryError("Enrollment history capacity exhausted.")
     path = _history_path(root, record.scope)
-    _publish(path / _PENDING, record_bytes(record))
+    _publish(path / _PENDING, content)
     if read_history(root, record.scope) != HistoryInventory(history.records, record):
         raise EnrollmentHistoryError("Enrollment preparation verification failed.")
 
