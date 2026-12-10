@@ -34,6 +34,7 @@ from pds_core.enrollment_history import (
     plan_enrollment_import,
 )
 from pds_core._enrollment_history_storage import history_path_present
+from pds_core.roster_edits import StudentRosterEditError
 from pds_core.roster_imports import (
     RosterImportPreview,
     RosterImportWriteError,
@@ -355,6 +356,7 @@ class _ImportFlow:
             ClassroomDiscoveryError,
             ClassroomAdministrationPreviewError,
             SchoolYearCommitError,
+            StudentRosterEditError,
             OSError,
             RuntimeError,
             ValueError,

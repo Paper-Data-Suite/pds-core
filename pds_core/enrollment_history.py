@@ -30,10 +30,13 @@ from pds_core._enrollment_history_storage import (
     read_history,
     write_baseline_locked,
 )
-from pds_core._roster_write_lock import acquire_roster_write_lock
-from pds_core.class_metadata import load_class_metadata_for_class
+from pds_core._roster_write_lock import acquire_roster_write_lock, roster_write_lock_path
+from pds_core.class_metadata import ClassMetadataError, load_class_metadata_for_class
+from pds_core.identifiers import validate_identifier
+from pds_core.school_years import validate_school_year
 from pds_core.roster_edits import (
     StudentRosterChange,
+    StudentRosterEditError,
     _plan,
     _validated_scope,
 )
@@ -44,7 +47,7 @@ from pds_core.roster_imports import (
     _roster_state_token,
     _validated_candidate,
 )
-from pds_core.rosters import Roster, _write_roster_unlocked
+from pds_core.rosters import Roster, RosterError, _write_roster_unlocked
 from pds_core.routes import class_metadata_path
 
 
@@ -99,6 +102,19 @@ def _metadata_digest(path: Path) -> str:
     return hashlib.sha256(raw).hexdigest()
 
 
+def _bounded_roster_state(root: Path, class_id: str) -> MembershipState:
+    _, path = _validated_scope(root, class_id)
+    try:
+        status = path.stat()
+    except FileNotFoundError:
+        pass
+    else:
+        if not path.is_file() or status.st_size > 8 * 1024 * 1024:
+            raise EnrollmentHistoryError("Canonical roster exceeds review bound or is not a file.")
+    roster, token = _load_current_state(root, class_id)
+    return _membership(roster, token)
+
+
 def _observe(
     workspace_root: str | Path, class_id: str, school_year: str,
 ) -> tuple[EnrollmentReview, HistoryInventory]:
@@ -109,13 +125,12 @@ def _observe(
     if metadata.school_year != school_year:
         raise EnrollmentHistoryError("Class metadata does not match requested year.")
     scope = EnrollmentScope(class_id, school_year, metadata.created_at)
-    roster, token = _load_current_state(root, class_id)
-    current = _membership(roster, token)
+    current = _bounded_roster_state(root, class_id)
     inventory = read_history(root, scope)
     _validated_scope(root, class_id)
-    roster_again, token_again = _load_current_state(root, class_id)
+    current_again = _bounded_roster_state(root, class_id)
     if (_metadata_digest(metadata_path) != before
-            or _membership(roster_again, token_again) != current
+            or current_again != current
             or read_history(root, scope) != inventory):
         raise EnrollmentHistoryError("Class state changed during observation.")
     return EnrollmentReview(
@@ -403,3 +418,116 @@ def commit_enrollment_rebaseline(
                 "history_uncertain",
             ) from error
         return _receipt(record, "rebaseline_established")
+
+
+MembershipStatus = Literal["current", "historically_verified", "unknown", "conflicted"]
+HistoryIntegrity = Literal["not_established", "coherent", "conflicted", "unavailable"]
+
+
+@dataclass(frozen=True, slots=True)
+class EnrollmentMembership:
+    """One exact class/year/student observation, never an as-of-date ruling.
+
+    current_presence is independent of historical integrity; None means current
+    presence could not be established. Evidence times are observation times,
+    not effective dates. A gap count warns against claims of continuous coverage.
+    """
+
+    class_id: str
+    school_year: str
+    student_id: str
+    status: MembershipStatus
+    current_presence: bool | None
+    history_integrity: HistoryIntegrity
+    scope: EnrollmentScope | None = None
+    observed_at: datetime | None = None
+    evidence_digest: str | None = None
+    history_head: str | None = None
+    coverage_gaps: int = 0
+
+
+def query_enrollment_membership(
+    workspace_root: str | Path, class_id: str, school_year: str, student_id: str,
+) -> EnrollmentMembership:
+    """Read exact canonical membership and independently validated history.
+
+    Invalid identifiers are request errors. Missing or wrong class/year is
+    unknown, not evidence of absence. No history or roster files are created.
+    Unresolved preparation, observed writer lock, invalid storage or head drift
+    blocks historical certification, even when current presence is observable.
+    """
+    validate_identifier(class_id, "class_id")
+    validate_identifier(student_id, "student_id")
+    if validate_school_year(school_year) != school_year:
+        raise EnrollmentHistoryError("School year must be canonical.")
+
+    def result(
+        status: MembershipStatus, presence: bool | None, integrity: HistoryIntegrity,
+        scope: EnrollmentScope | None = None, evidence: EnrollmentRecord | None = None,
+        head: str | None = None, gaps: int = 0,
+    ) -> EnrollmentMembership:
+        return EnrollmentMembership(
+            class_id, school_year, student_id, status, presence, integrity, scope,
+            None if evidence is None else evidence.observed_at,
+            None if evidence is None else record_digest(evidence), head, gaps,
+        )
+
+    scope: EnrollmentScope | None = None
+    try:
+        root, path = _validated_scope(workspace_root, class_id)
+        metadata_path = class_metadata_path(root, class_id)
+        if not metadata_path.exists():
+            return result("unknown", None, "unavailable")
+        digest = _metadata_digest(metadata_path)
+        metadata = load_class_metadata_for_class(root, class_id)
+        if metadata.school_year != school_year:
+            return result("unknown", None, "unavailable")
+        scope = EnrollmentScope(class_id, school_year, metadata.created_at)
+        current = _bounded_roster_state(root, class_id)
+        if (_bounded_roster_state(root, class_id) != current
+                or _metadata_digest(metadata_path) != digest):
+            return result("conflicted", None, "conflicted", scope)
+    except StudentRosterEditError as error:
+        if error.reason == "missing_class":
+            return result("unknown", None, "unavailable")
+        return result("conflicted", None, "conflicted", scope)
+    except (ValueError, OSError, RuntimeError, ClassMetadataError, RosterError):
+        return result("conflicted", None, "conflicted", scope)
+
+    presence = student_id in current.student_ids
+    try:
+        lock = roster_write_lock_path(path)
+        try:
+            lock.lstat()
+        except FileNotFoundError:
+            pass
+        else:
+            return result("conflicted", presence, "conflicted", scope)
+        review, inventory = _observe(root, class_id, school_year)
+        try:
+            lock.lstat()
+        except FileNotFoundError:
+            pass
+        else:
+            return result("conflicted", presence, "conflicted", scope)
+        if (review.current != current or review.scope != scope
+                or review.metadata_digest != digest):
+            return result("conflicted", None, "conflicted", scope)
+        head = inventory.head
+        if head is None:
+            return result("current" if presence else "unknown", presence, "not_established", scope)
+        if inventory.pending is not None or head.after != current:
+            return result("conflicted", presence, "conflicted", scope)
+        # Finalized observations remain evidence of observed membership even
+        # across a reviewed gap. Never infer a removal date or continuous tenure.
+        evidence = next(
+            (record for record in reversed(inventory.records)
+             if student_id in record.after.student_ids), None,
+        )
+        gaps = sum(record.kind == "rebaseline" for record in inventory.records)
+        return result(
+            "current" if presence else "historically_verified" if evidence is not None else "unknown",
+            presence, "coherent", scope, evidence, record_digest(head), gaps,
+        )
+    except (ValueError, OSError, RuntimeError, ClassMetadataError, RosterError, StudentRosterEditError):
+        return result("conflicted", presence, "conflicted", scope)

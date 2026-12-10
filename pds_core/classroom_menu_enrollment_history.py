@@ -21,6 +21,8 @@ from pds_core.enrollment_history import (
     plan_enrollment_recovery,
 )
 from pds_core.class_metadata import ClassMetadataError
+from pds_core.classroom_discovery import ClassroomDiscoveryError
+from pds_core.classroom_admin_preview import ClassroomAdministrationPreviewError
 from pds_core.roster_edits import StudentRosterEditError
 from pds_core.rosters import RosterError
 from pds_core.teacher_context import (
@@ -104,7 +106,8 @@ class _HistoryFlow(_ImportFlow):
         except _Refusal as error:
             print(str(error), file=self.errors)
         except (ValueError, OSError, RuntimeError, RosterError, ClassMetadataError,
-                StudentRosterEditError, SchoolYearCommitError):
+                StudentRosterEditError, SchoolYearCommitError, ClassroomDiscoveryError,
+                ClassroomAdministrationPreviewError):
             print("Enrollment history unavailable or conflicted; preserve records and inspect before retry.", file=self.errors)
         return self.receipt(TeacherMenuExit.FAILED, "Enrollment history operation refused.")
 
