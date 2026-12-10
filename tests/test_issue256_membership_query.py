@@ -3,8 +3,6 @@ from datetime import datetime, timezone
 from io import StringIO
 from pathlib import Path
 
-import pytest
-
 from pds_core._enrollment_history_storage import read_history
 from pds_core._roster_write_lock import acquire_roster_write_lock
 from pds_core.classroom_menu_readonly import run_classroom_student_edit_preview
@@ -18,7 +16,7 @@ from pds_core.school_years import open_school_year
 from pds_core.teacher_context import (
     SharedTeacherMenuRequest, TeacherContextHint, TeacherDurability, TeacherMenuExit,
 )
-from test_issue256_enrollment_transactions import CLASS, YEAR, establish, roster, setup_class
+from tests.test_issue256_enrollment_transactions import CLASS, YEAR, establish, roster, setup_class
 
 
 def test_query_current_historical_unknown_and_gap(tmp_path: Path) -> None:

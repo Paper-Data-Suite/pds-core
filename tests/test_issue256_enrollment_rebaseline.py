@@ -10,7 +10,7 @@ from pds_core.enrollment_history import (
     EnrollmentCommitError, commit_enrollment_import, commit_enrollment_rebaseline,
     plan_enrollment_import, plan_enrollment_recovery,
 )
-from test_issue256_enrollment_transactions import CLASS, YEAR, establish, roster, setup_class
+from tests.test_issue256_enrollment_transactions import CLASS, YEAR, establish, roster, setup_class
 
 
 def test_reviewed_rebaseline_after_legacy_change(tmp_path: Path) -> None:

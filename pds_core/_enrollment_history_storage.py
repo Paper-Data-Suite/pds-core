@@ -161,13 +161,13 @@ def read_history(root: str | Path, scope: EnrollmentScope) -> HistoryInventory:
         validate_chain(chain)
     referenced: set[str] = set()
     for index, record in enumerate(chain):
-        digest = record.abandoned_digest
-        if digest is not None:
-            prior = abandoned.get(digest)
-            if prior is None or digest in referenced or prior.kind not in ("transition", "checkpoint"):
+        abandoned_digest = record.abandoned_digest
+        if abandoned_digest is not None:
+            prior = abandoned.get(abandoned_digest)
+            if prior is None or abandoned_digest in referenced or prior.kind not in ("transition", "checkpoint"):
                 raise EnrollmentHistoryError("Missing or invalid abandoned intent evidence.")
             validate_chain((*chain[:index], prior))
-            referenced.add(digest)
+            referenced.add(abandoned_digest)
     if pending is not None:
         if not chain:
             raise EnrollmentHistoryError("Preparation lacks a finalized baseline.")
