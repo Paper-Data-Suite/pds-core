@@ -28,6 +28,12 @@ from pds_core.classroom_school_year_commit import (
     _local_year_lock,
 )
 from pds_core.classes import load_class_roster
+from pds_core.enrollment_history import (
+    EnrollmentCommitError,
+    commit_enrollment_import,
+    plan_enrollment_import,
+)
+from pds_core._enrollment_history_storage import history_path_present
 from pds_core.roster_imports import (
     RosterImportPreview,
     RosterImportWriteError,
@@ -189,6 +195,15 @@ class _ImportFlow:
             f"{detail} Revalidate workspace, school year, class, roster and work on return.",
         )
 
+    def history_failure(self, error: EnrollmentCommitError) -> SharedTeacherMenuResult:
+        _outcome_notice(str(error), file=self.errors)
+        return self.receipt(
+            TeacherMenuExit.FAILED, "Enrollment history operation incomplete; inspect before retry.",
+            TeacherDurability.PARTIAL if error.outcome == "roster_committed_history_uncertain"
+            else TeacherDurability.NO_CHANGE if error.outcome == "no_change"
+            else TeacherDurability.INDETERMINATE,
+        )
+
     def read(self, prompt: str) -> str:
         print(prompt, end="", file=self.output, flush=True)
         try:
@@ -239,6 +254,13 @@ class _ImportFlow:
                 raise _Refusal("Canonical roster changed during review.")
             if _context(self.root, self.class_id, self.year) != baseline:
                 raise _Refusal("Class or year changed during review.")
+            history_review = None
+            if history_path_present(self.root, self.class_id):
+                assert self.year is not None
+                history_review = plan_enrollment_import(self.root, self.class_id, self.year, candidate)
+                if (history_review.baseline.current.roster_token != preview.current_state_token
+                        or history_review.candidate.roster_token != preview.candidate_state_token):
+                    raise _Refusal("Enrollment history changed during review.")
             lines = _review_lines(preview, current)
             pages = (len(lines) + _PAGE - 1) // _PAGE
             for page in range(pages):
@@ -255,6 +277,8 @@ class _ImportFlow:
                     "Only canonical enrollment changes; historical producer work is preserved.",
                     file=self.output,
                 )
+                if history_review is not None:
+                    print("Verified enrollment history will be updated with this roster.", file=self.output)
                 print("PREVIEW ONLY — no write occurred.", file=self.output)
                 if page + 1 < pages:
                     if (
@@ -283,18 +307,25 @@ class _ImportFlow:
                     raise _Refusal(
                         "Candidate or canonical roster changed; review again."
                     )
-                if latest.current_state_token == latest.candidate_state_token:
+                if history_path_present(self.root, self.class_id) != (history_review is not None):
+                    raise _Refusal("Enrollment history changed during review.")
+                if history_review is None and latest.current_state_token == latest.candidate_state_token:
                     return self.receipt(
                         TeacherMenuExit.BACK, "Roster already matched; no write."
                     )
                 try:
-                    commit_roster_import(
-                        self.root,
-                        self.class_id,
-                        fresh,
-                        expected_current_state_token=preview.current_state_token,
-                        expected_candidate_state_token=preview.candidate_state_token,
-                    )
+                    if history_review is not None:
+                        history_result = commit_enrollment_import(history_review, fresh, confirmed=True)
+                        if history_result.outcome == "no_change":
+                            return self.receipt(TeacherMenuExit.BACK, "Roster already matched; no write.")
+                    else:
+                        commit_roster_import(
+                            self.root,
+                            self.class_id,
+                            fresh,
+                            expected_current_state_token=preview.current_state_token,
+                            expected_candidate_state_token=preview.candidate_state_token,
+                        )
                 except (RosterWriteError, RosterImportWriteError):
                     _outcome_notice(
                         "Roster write uncertain; inspect canonical state before retry.",
@@ -311,6 +342,8 @@ class _ImportFlow:
                 "Roster import committed.",
                 TeacherDurability.COMMITTED,
             )
+        except EnrollmentCommitError as error:
+            return self.history_failure(error)
         except _Back:
             return None
         except _Return as nav:

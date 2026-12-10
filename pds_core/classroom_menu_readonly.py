@@ -239,6 +239,7 @@ class _ReadOnlyController:
                 print("I. Import or replace full roster", file=self.output)
             if self.student_edits_enabled:
                 print("A. Add student enrollment", file=self.output)
+                print("H. Verified enrollment history", file=self.output)
         elif self.page == "student" and roster is not None:
             self._header(
                 "Student enrollment"
@@ -421,6 +422,20 @@ class _ReadOnlyController:
                     read_line=self.read_line,
                     output=self.output,
                     error_output=self.errors,
+                )
+                if receipt is not None:
+                    return receipt
+                continue
+            if (
+                self.student_edits_enabled and self.page == "roster"
+                and choice == "h" and roster is not None
+            ):
+                from pds_core.classroom_menu_enrollment_history import run_enrollment_history_review
+
+                receipt = run_enrollment_history_review(
+                    self.request, workspace_root=overview.workspace.root,
+                    class_id=roster.class_id, expected_active_year=overview.active_school_year,
+                    read_line=self.read_line, output=self.output, error_output=self.errors,
                 )
                 if receipt is not None:
                     return receipt

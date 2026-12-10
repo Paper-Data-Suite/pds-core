@@ -25,6 +25,7 @@ from pds_core._enrollment_history import (
     validate_chain,
 )
 from pds_core.routes import class_dir
+from pds_core.identifiers import validate_identifier
 
 _HISTORY_DIRECTORY = "enrollment_history"
 _PENDING = "pending.json"
@@ -347,3 +348,15 @@ def cleanup_abandoned_preparation_locked(root: str | Path, record: EnrollmentRec
         raise EnrollmentHistoryError("Recovery preparation cleanup incomplete.") from error
     if read_history(root, record.scope) != HistoryInventory(history.records, abandoned=history.abandoned):
         raise EnrollmentHistoryError("Recovery cleanup verification failed.")
+
+def history_path_present(root: str | Path, class_id: str) -> bool:
+    """Detect ledger presence (including invalid entries); never follow links."""
+    validate_identifier(class_id, "class_id")
+    path = class_dir(root, class_id) / _HISTORY_DIRECTORY
+    try:
+        path.lstat()
+    except FileNotFoundError:
+        return False
+    except OSError as error:
+        raise EnrollmentHistoryError("Cannot inspect enrollment history presence.") from error
+    return True
