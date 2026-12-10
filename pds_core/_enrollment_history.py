@@ -21,7 +21,7 @@ _DIGEST = re.compile(r"[0-9a-f]{64}")
 MAX_RECORD_BYTES = 2 * 1024 * 1024
 MAX_STUDENTS = 10000
 MAX_RECORDS = 10000
-RecordKind = Literal["baseline", "transition", "checkpoint"]
+RecordKind = Literal["baseline", "transition", "checkpoint", "rebaseline"]
 
 
 class EnrollmentHistoryError(ValueError):
@@ -120,6 +120,7 @@ class EnrollmentRecord:
     previous_digest: str | None
     before: MembershipState | None
     after: MembershipState
+    abandoned_digest: str | None = None
 
     def __post_init__(self) -> None:
         if not isinstance(self.scope, EnrollmentScope):
@@ -130,15 +131,21 @@ class EnrollmentRecord:
         object.__setattr__(self, "observed_at", _utc(self.observed_at))
         if not isinstance(self.after, MembershipState):
             raise EnrollmentHistoryError("Invalid after-state.")
+        if self.abandoned_digest is not None:
+            _digest(self.abandoned_digest)
+            if self.kind != "rebaseline":
+                raise EnrollmentHistoryError("Only rebaseline may reference abandoned intent.")
         if self.kind == "baseline":
             if self.sequence != 0 or self.previous_digest is not None or self.before is not None:
                 raise EnrollmentHistoryError("Baseline cannot have a predecessor.")
             return
-        if self.kind not in ("transition", "checkpoint"):
+        if self.kind not in ("transition", "checkpoint", "rebaseline"):
             raise EnrollmentHistoryError("Unknown record kind.")
         if self.sequence == 0 or not isinstance(self.before, MembershipState):
             raise EnrollmentHistoryError("Missing predecessor state.")
         _digest(self.previous_digest)
+        if self.kind == "rebaseline":
+            return
         if self.after.roster_token == ABSENT_TOKEN:
             raise EnrollmentHistoryError("Cannot certify deletion of canonical roster.")
         if self.before.roster_token == self.after.roster_token:
@@ -149,13 +156,13 @@ class EnrollmentRecord:
 
     @property
     def additions(self) -> tuple[str, ...]:
-        if self.before is None:
+        if self.before is None or self.kind == "rebaseline":
             return ()
         return tuple(sorted(set(self.after.student_ids) - set(self.before.student_ids)))
 
     @property
     def removals(self) -> tuple[str, ...]:
-        if self.before is None:
+        if self.before is None or self.kind == "rebaseline":
             return ()
         return tuple(sorted(set(self.before.student_ids) - set(self.after.student_ids)))
 
@@ -180,6 +187,7 @@ def record_bytes(record: EnrollmentRecord) -> bytes:
         "previous_digest": record.previous_digest,
         "before": None if record.before is None else _state_dict(record.before),
         "after": _state_dict(record.after),
+        "abandoned_digest": record.abandoned_digest,
     }
     content = (json.dumps(value, sort_keys=True, separators=(",", ":"),
                           ensure_ascii=True, allow_nan=False) + "\n").encode("utf-8")
@@ -218,7 +226,7 @@ def parse_record(content: bytes) -> EnrollmentRecord:
                                   object_pairs_hook=_unique_object),
                        {"schema_version", "record_type", "scope", "sequence",
                         "operation_id", "observed_at", "kind", "previous_digest",
-                        "before", "after"})
+                        "before", "after", "abandoned_digest"})
         if type(data["schema_version"]) is not int or data["schema_version"] != 1:
             raise EnrollmentHistoryError("Unsupported enrollment schema.")
         if data["record_type"] != "enrollment_history":
@@ -228,7 +236,7 @@ def parse_record(content: bytes) -> EnrollmentRecord:
         if type(sequence) is not int:
             raise EnrollmentHistoryError("Invalid sequence.")
         kind = _text(data["kind"])
-        if kind not in ("baseline", "transition", "checkpoint"):
+        if kind not in ("baseline", "transition", "checkpoint", "rebaseline"):
             raise EnrollmentHistoryError("Unknown record kind.")
         record = EnrollmentRecord(
             EnrollmentScope(_identifier(scope["class_id"]), _text(scope["school_year"]),
@@ -238,6 +246,7 @@ def parse_record(content: bytes) -> EnrollmentRecord:
             None if data["previous_digest"] is None else _digest(data["previous_digest"]),
             None if data["before"] is None else _read_state(data["before"]),
             _read_state(data["after"]),
+            None if data["abandoned_digest"] is None else _digest(data["abandoned_digest"]),
         )
         if record_bytes(record) != content:
             raise EnrollmentHistoryError("Noncanonical enrollment record bytes.")

@@ -23,6 +23,8 @@ from pds_core._enrollment_history import (
 from pds_core._enrollment_history_storage import (
     HistoryInventory,
     cleanup_finalized_preparation_locked,
+    cleanup_abandoned_preparation_locked,
+    rebaseline_locked,
     finalize_live_transition_locked,
     prepare_transition_locked,
     read_history,
@@ -66,6 +68,7 @@ class EnrollmentReview:
     current: MembershipState
     history_head: str | None
     pending_digest: str | None
+    abandoned_digests: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -78,7 +81,7 @@ class EnrollmentMutationReview:
 class EnrollmentCommitReceipt:
     scope: EnrollmentScope
     outcome: Literal["baseline_established", "no_change", "committed",
-                     "finalized_preparation_cleaned"]
+                     "finalized_preparation_cleaned", "rebaseline_established"]
     roster_token: str
     history_head: str
 
@@ -119,6 +122,7 @@ def _observe(
         root, scope, before, current,
         None if inventory.head is None else record_digest(inventory.head),
         None if inventory.pending is None else record_digest(inventory.pending),
+        tuple(record_digest(record) for record in inventory.abandoned),
     ), inventory
 
 
@@ -149,7 +153,7 @@ def _fresh(review: EnrollmentReview) -> HistoryInventory:
 def _receipt(
     record: EnrollmentRecord,
     outcome: Literal["baseline_established", "no_change", "committed",
-                     "finalized_preparation_cleaned"],
+                     "finalized_preparation_cleaned", "rebaseline_established"],
 ) -> EnrollmentCommitReceipt:
     return EnrollmentCommitReceipt(
         record.scope, outcome, record.after.roster_token, record_digest(record),
@@ -253,7 +257,7 @@ def _commit_locked(
         if (observed.current != baseline.current
                 or observed.metadata_digest != baseline.metadata_digest
                 or observed.scope != baseline.scope
-                or prepared != HistoryInventory(inventory.records, record)):
+                or prepared != HistoryInventory(inventory.records, record, inventory.abandoned)):
             raise EnrollmentHistoryError("Prepared state changed before roster write.")
     except Exception as error:
         raise EnrollmentCommitError(
@@ -272,14 +276,14 @@ def _commit_locked(
         if (observed.current != after
                 or observed.metadata_digest != baseline.metadata_digest
                 or observed.scope != baseline.scope
-                or prepared != HistoryInventory(inventory.records, record)):
+                or prepared != HistoryInventory(inventory.records, record, inventory.abandoned)):
             raise EnrollmentHistoryError("Post-write state does not match live operation.")
         finalize_live_transition_locked(root, record)
         observed, finalized = _observe(root, class_id, baseline.scope.school_year)
         if (observed.current != after
                 or observed.metadata_digest != baseline.metadata_digest
                 or observed.scope != baseline.scope
-                or finalized != HistoryInventory((*inventory.records, record))):
+                or finalized != HistoryInventory((*inventory.records, record), abandoned=inventory.abandoned)):
             raise EnrollmentHistoryError("Finalized state changed during verification.")
     except Exception as error:
         raise EnrollmentCommitError(
@@ -328,8 +332,8 @@ def plan_enrollment_recovery(
 ) -> EnrollmentReview:
     """Observe exact recovery state without inferring a pending write succeeded."""
     review, inventory = _observe(workspace_root, class_id, school_year)
-    if inventory.pending is None:
-        raise EnrollmentHistoryError("No preparation to inspect.")
+    if inventory.head is None or (inventory.pending is None and inventory.head.after == review.current):
+        raise EnrollmentHistoryError("No stale history or preparation to inspect.")
     return review
 
 
@@ -342,15 +346,18 @@ def cleanup_enrollment_recovery(
     with acquire_roster_write_lock(path):
         inventory = _fresh(review)
         record = inventory.head
-        if (record is None or not inventory.pending_matches_finalized
+        if (record is None or not (inventory.pending_matches_finalized or inventory.pending_abandoned_by_head)
                 or record.after != review.current):
             raise EnrollmentHistoryError(
                 "Unresolved preparation cannot be certified or removed automatically."
             )
         try:
-            cleanup_finalized_preparation_locked(root, record)
+            if inventory.pending_abandoned_by_head:
+                cleanup_abandoned_preparation_locked(root, record)
+            else:
+                cleanup_finalized_preparation_locked(root, record)
             observed, after = _observe(root, review.scope.class_id, review.scope.school_year)
-            if (after != HistoryInventory(inventory.records)
+            if (after != HistoryInventory(inventory.records, abandoned=inventory.abandoned)
                     or observed.current != review.current
                     or observed.metadata_digest != review.metadata_digest):
                 raise EnrollmentHistoryError("Recovery cleanup verification failed.")
@@ -359,3 +366,40 @@ def cleanup_enrollment_recovery(
                 "Recovery cleanup uncertain; inspect before retry.", "history_uncertain",
             ) from error
         return _receipt(record, "finalized_preparation_cleaned")
+
+def commit_enrollment_rebaseline(
+    review: EnrollmentReview, *, confirmed: bool,
+) -> EnrollmentCommitReceipt:
+    """Explicitly establish a fresh observation after a same-scope history gap.
+
+    Prior records and any ambiguous preparation remain preserved. No enrollment
+    transition or historical date is inferred from the gap.
+    """
+    _require_confirmation(confirmed)
+    root, path = _validated_scope(review.workspace_root, review.scope.class_id)
+    with acquire_roster_write_lock(path):
+        inventory = _fresh(review)
+        head = inventory.head
+        if head is None or (inventory.pending is None and head.after == review.current):
+            raise EnrollmentHistoryError("No history gap to rebaseline.")
+        if inventory.pending_matches_finalized or inventory.pending_abandoned_by_head:
+            raise EnrollmentHistoryError("Use exact finalized preparation cleanup first.")
+        record = EnrollmentRecord(
+            review.scope, head.sequence + 1, uuid4().hex, datetime.now(timezone.utc),
+            "rebaseline", record_digest(head), head.after, review.current,
+            review.pending_digest,
+        )
+        try:
+            rebaseline_locked(root, record)
+            observed, after = _observe(root, review.scope.class_id, review.scope.school_year)
+            if (after.head != record or after.pending is not None
+                    or observed.current != review.current
+                    or observed.metadata_digest != review.metadata_digest
+                    or observed.scope != review.scope):
+                raise EnrollmentHistoryError("Recovery baseline verification failed.")
+        except Exception as error:
+            raise EnrollmentCommitError(
+                "Recovery baseline uncertain; preserve history and inspect before retry.",
+                "history_uncertain",
+            ) from error
+        return _receipt(record, "rebaseline_established")

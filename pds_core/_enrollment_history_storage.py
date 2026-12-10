@@ -28,6 +28,7 @@ from pds_core.routes import class_dir
 
 _HISTORY_DIRECTORY = "enrollment_history"
 _PENDING = "pending.json"
+_ABANDONED = re.compile(r"abandoned-[0-9a-f]{64}\.json")
 _FINAL = re.compile(r"[0-9]{5}-[0-9a-f]{64}\.json")
 _MAX_LEDGER_BYTES = 64 * 1024 * 1024
 
@@ -36,6 +37,7 @@ _MAX_LEDGER_BYTES = 64 * 1024 * 1024
 class HistoryInventory:
     records: tuple[EnrollmentRecord, ...] = ()
     pending: EnrollmentRecord | None = None
+    abandoned: tuple[EnrollmentRecord, ...] = ()
 
     @property
     def head(self) -> EnrollmentRecord | None:
@@ -44,6 +46,13 @@ class HistoryInventory:
     @property
     def pending_matches_finalized(self) -> bool:
         return self.pending is not None and self.pending == self.head
+
+    @property
+    def pending_abandoned_by_head(self) -> bool:
+        return (self.pending is not None and self.head is not None
+                and self.head.kind == "rebaseline"
+                and self.head.abandoned_digest == record_digest(self.pending)
+                and self.pending in self.abandoned)
 
 
 def _status(path: Path) -> os.stat_result | None:
@@ -106,9 +115,10 @@ def _entries(directory: Path) -> tuple[str, ...]:
     try:
         with os.scandir(directory) as scan:
             for entry in scan:
-                if len(names) >= MAX_RECORDS + 1:
+                if len(names) >= 2 * MAX_RECORDS + 1:
                     raise EnrollmentHistoryError("Enrollment entry count exceeds bound.")
-                if entry.name != _PENDING and not _FINAL.fullmatch(entry.name):
+                if (entry.name != _PENDING and not _FINAL.fullmatch(entry.name)
+                        and not _ABANDONED.fullmatch(entry.name)):
                     raise EnrollmentHistoryError("Unexpected enrollment directory entry.")
                 names.append(entry.name)
     except OSError as error:
@@ -124,6 +134,7 @@ def read_history(root: str | Path, scope: EnrollmentScope) -> HistoryInventory:
     names = _entries(path)
     records: list[EnrollmentRecord] = []
     pending: EnrollmentRecord | None = None
+    abandoned: dict[str, EnrollmentRecord] = {}
     total_bytes = 0
     for name in names:
         content = _read(path / name)
@@ -135,6 +146,11 @@ def read_history(root: str | Path, scope: EnrollmentScope) -> HistoryInventory:
             raise EnrollmentHistoryError("Enrollment scope does not match requested class.")
         if name == _PENDING:
             pending = record
+        elif _ABANDONED.fullmatch(name):
+            digest = record_digest(record)
+            if name != f"abandoned-{digest}.json":
+                raise EnrollmentHistoryError("Abandoned intent filename digest mismatch.")
+            abandoned[digest] = record
         else:
             if name != _final_name(record):
                 raise EnrollmentHistoryError("Enrollment record filename digest mismatch.")
@@ -142,15 +158,30 @@ def read_history(root: str | Path, scope: EnrollmentScope) -> HistoryInventory:
     chain = tuple(records)
     if chain:
         validate_chain(chain)
+    referenced: set[str] = set()
+    for index, record in enumerate(chain):
+        digest = record.abandoned_digest
+        if digest is not None:
+            prior = abandoned.get(digest)
+            if prior is None or digest in referenced or prior.kind not in ("transition", "checkpoint"):
+                raise EnrollmentHistoryError("Missing or invalid abandoned intent evidence.")
+            validate_chain((*chain[:index], prior))
+            referenced.add(digest)
     if pending is not None:
         if not chain:
             raise EnrollmentHistoryError("Preparation lacks a finalized baseline.")
-        if pending != chain[-1]:
+        pending_digest = record_digest(pending)
+        if pending != chain[-1] and pending_digest != chain[-1].abandoned_digest:
             validate_chain((*chain, pending))
+            # An archive may be staged before recovery record publication.
+            if pending_digest in abandoned:
+                referenced.add(pending_digest)
+    if referenced != set(abandoned):
+        raise EnrollmentHistoryError("Unreferenced abandoned intent evidence.")
     # Detect observed changes in directory membership during enumeration.
     if _entries(path) != names:
         raise EnrollmentHistoryError("Enrollment inventory changed during read.")
-    return HistoryInventory(chain, pending)
+    return HistoryInventory(chain, pending, tuple(abandoned[key] for key in sorted(abandoned)))
 
 
 def _sync_directory(path: Path) -> None:
@@ -216,16 +247,18 @@ def write_baseline_locked(root: str | Path, record: EnrollmentRecord) -> None:
 def prepare_transition_locked(root: str | Path, record: EnrollmentRecord) -> None:
     """Persist exact proposed record before CSV replacement, not certification."""
     history = read_history(root, record.scope)
+    if record.kind not in ("transition", "checkpoint"):
+        raise EnrollmentHistoryError("Expected ordinary transition or checkpoint.")
     if not history.records or history.pending is not None:
         raise EnrollmentHistoryError("Enrollment baseline absent or recovery required.")
     validate_chain((*history.records, record))
     content = record_bytes(record)
     # Reserve capacity for the transient coexistence of pending and final files.
-    if sum(len(record_bytes(item)) for item in history.records) + 2 * len(content) > _MAX_LEDGER_BYTES:
+    if sum(len(record_bytes(item)) for item in (*history.records, *history.abandoned)) + 2 * len(content) > _MAX_LEDGER_BYTES:
         raise EnrollmentHistoryError("Enrollment history capacity exhausted.")
     path = _history_path(root, record.scope)
     _publish(path / _PENDING, content)
-    if read_history(root, record.scope) != HistoryInventory(history.records, record):
+    if read_history(root, record.scope) != HistoryInventory(history.records, record, history.abandoned):
         raise EnrollmentHistoryError("Enrollment preparation verification failed.")
 
 
@@ -243,7 +276,7 @@ def finalize_live_transition_locked(
     validate_chain((*history.records, record))
     path = _history_path(root, record.scope)
     _publish(path / _final_name(record), record_bytes(record))
-    expected = HistoryInventory((*history.records, record), record)
+    expected = HistoryInventory((*history.records, record), record, history.abandoned)
     if read_history(root, record.scope) != expected:
         raise EnrollmentHistoryError("Enrollment finalization verification failed.")
     cleanup_finalized_preparation_locked(root, record)
@@ -262,5 +295,55 @@ def cleanup_finalized_preparation_locked(
         _sync_directory(path)
     except OSError as error:
         raise EnrollmentHistoryError("Finalized preparation cleanup incomplete.") from error
-    if read_history(root, record.scope) != HistoryInventory(history.records):
+    if read_history(root, record.scope) != HistoryInventory(history.records, abandoned=history.abandoned):
         raise EnrollmentHistoryError("Enrollment cleanup verification failed.")
+
+def rebaseline_locked(root: str | Path, record: EnrollmentRecord) -> None:
+    """Append reviewed observation; preserve ambiguous preparation as evidence.
+
+    No recovery record certifies a transition across the observation gap.
+    Caller must hold roster lock and validate exact reviewed canonical scope.
+    """
+    history = read_history(root, record.scope)
+    if record.kind != "rebaseline" or history.head is None:
+        raise EnrollmentHistoryError("Expected recovery baseline with prior history.")
+    if history.pending_matches_finalized or history.pending_abandoned_by_head:
+        raise EnrollmentHistoryError("Resolve already represented preparation first.")
+    pending = history.pending
+    digest = None if pending is None else record_digest(pending)
+    if record.abandoned_digest != digest:
+        raise EnrollmentHistoryError("Recovery record does not bind exact pending evidence.")
+    validate_chain((*history.records, record))
+    content = record_bytes(record)
+    material = (*history.records, *history.abandoned)
+    extra = 0 if pending is None else len(record_bytes(pending))
+    # Pending and a new archive can coexist until the recovery is finalized.
+    if sum(len(record_bytes(item)) for item in material) + len(content) + 2 * extra > _MAX_LEDGER_BYTES:
+        raise EnrollmentHistoryError("Enrollment history capacity exhausted.")
+    path = _history_path(root, record.scope)
+    archived = history.abandoned
+    if pending is not None and pending not in archived:
+        _publish(path / f"abandoned-{digest}.json", record_bytes(pending))
+        archived = tuple(sorted((*archived, pending), key=record_digest))
+    if read_history(root, record.scope) != HistoryInventory(history.records, pending, archived):
+        raise EnrollmentHistoryError("Abandoned evidence verification failed.")
+    _publish(path / _final_name(record), content)
+    if read_history(root, record.scope) != HistoryInventory((*history.records, record), pending, archived):
+        raise EnrollmentHistoryError("Recovery baseline verification failed.")
+    if pending is not None:
+        cleanup_abandoned_preparation_locked(root, record)
+
+
+def cleanup_abandoned_preparation_locked(root: str | Path, record: EnrollmentRecord) -> None:
+    """Clear only a pending record preserved and bound by an exact rebaseline."""
+    history = read_history(root, record.scope)
+    if history.head != record or not history.pending_abandoned_by_head:
+        raise EnrollmentHistoryError("Preparation is not bound to a reviewed recovery baseline.")
+    path = _history_path(root, record.scope)
+    try:
+        (path / _PENDING).unlink()
+        _sync_directory(path)
+    except OSError as error:
+        raise EnrollmentHistoryError("Recovery preparation cleanup incomplete.") from error
+    if read_history(root, record.scope) != HistoryInventory(history.records, abandoned=history.abandoned):
+        raise EnrollmentHistoryError("Recovery cleanup verification failed.")
