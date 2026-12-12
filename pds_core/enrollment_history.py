@@ -6,7 +6,10 @@ against older, external or uncoordinated class-pair writers.
 """
 from __future__ import annotations
 
+import csv
 import hashlib
+import io
+import stat
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -42,6 +45,7 @@ from pds_core.roster_edits import (
 )
 from pds_core.roster_imports import (
     RosterImportCandidate,
+    _canonical_roster_bytes,
     _load_current_state,
     _require_candidate_class,
     _roster_state_token,
@@ -94,7 +98,18 @@ def _membership(roster: Roster | None, token: str) -> MembershipState:
     return MembershipState(token, ids)
 
 
+_MAX_ROSTER_BYTES = 8 * 1024 * 1024
+
+
 def _metadata_digest(path: Path) -> str:
+    status = path.lstat()
+    if not stat.S_ISREG(status.st_mode) or (
+        getattr(status, "st_file_attributes", 0)
+        & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0)
+    ):
+        raise EnrollmentHistoryError("Class metadata must be a regular nonredirected file.")
+    if status.st_size > 65536:
+        raise EnrollmentHistoryError("Class metadata exceeds review bound.")
     with path.open("rb") as handle:
         raw = handle.read(65537)
     if len(raw) > 65536:
@@ -109,7 +124,7 @@ def _bounded_roster_state(root: Path, class_id: str) -> MembershipState:
     except FileNotFoundError:
         pass
     else:
-        if not path.is_file() or status.st_size > 8 * 1024 * 1024:
+        if not path.is_file() or status.st_size > _MAX_ROSTER_BYTES:
             raise EnrollmentHistoryError("Canonical roster exceeds review bound or is not a file.")
     roster, token = _load_current_state(root, class_id)
     return _membership(roster, token)
@@ -212,6 +227,16 @@ def _require_coherent(review: EnrollmentReview, inventory: HistoryInventory) -> 
 
 def _candidate_state(candidate: Roster, class_id: str) -> MembershipState:
     _require_candidate_class(candidate, class_id)
+    # The canonical writer emits these same UTF-8 CSV bytes. Refuse a
+    # candidate that the bounded observation path or CSV reader cannot read.
+    content = _canonical_roster_bytes(candidate)
+    if len(content) > _MAX_ROSTER_BYTES:
+        raise EnrollmentHistoryError("Candidate roster exceeds observation size bound.")
+    try:
+        for _row in csv.reader(io.StringIO(content.decode("utf-8"), newline="")):
+            pass
+    except csv.Error as error:
+        raise EnrollmentHistoryError("Candidate roster exceeds CSV reader limits.") from error
     return _membership(candidate, _roster_state_token(candidate))
 
 
