@@ -120,7 +120,7 @@ class _ReadOnlyController:
         print_teacher_header(
             TeacherScreenHeader("PDS Core", title, self.request.context.display_label),
             output=self.output,
-            color="never",
+            color="auto",
         )
         if self.notice is not None:
             print(self.notice, file=self.output)

@@ -95,7 +95,7 @@ def _header(request: SharedTeacherMenuRequest, title: str, output: TextIO) -> No
     print_teacher_header(
         TeacherScreenHeader("PDS Core", title, request.context.display_label),
         output=output,
-        color="never",
+        color="auto",
     )
     print("Saved preference only. Existing workspace files are not moved.", file=output)
 
