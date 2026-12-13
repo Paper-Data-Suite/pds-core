@@ -99,7 +99,7 @@ def run_classroom_navigation_preview(
         print_teacher_header(
             TeacherScreenHeader("PDS Core", title, request.context.display_label),
             output=output,
-            color="never",
+            color="auto",
         )
         if notice is not None:
             print(notice, file=output)

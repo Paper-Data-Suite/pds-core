@@ -72,7 +72,7 @@ def _header(request: SharedTeacherMenuRequest, title: str, out: TextIO) -> None:
     print_teacher_header(
         TeacherScreenHeader("PDS Core", title, request.context.display_label),
         output=out,
-        color="never",
+        color="auto",
     )
 
 

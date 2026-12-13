@@ -33,6 +33,12 @@ from pds_core.roster_edits import (
     plan_student_roster_edit,
 )
 from pds_core.roster_imports import _load_current_state
+from pds_core.enrollment_history import (
+    EnrollmentCommitError,
+    commit_enrollment_edit,
+    plan_enrollment_edit,
+)
+from pds_core._enrollment_history_storage import history_path_present
 from pds_core.rosters import ROSTER_REQUIRED_COLUMNS, RosterError, student_lookup
 from pds_core.teacher_context import (
     SharedTeacherMenuRequest,
@@ -129,6 +135,13 @@ class _StudentFlow(_ImportFlow):
                 raise _Refusal(
                     "Class, year or roster changed during entry; review again."
                 )
+            history_review = None
+            if history_path_present(self.root, self.class_id):
+                assert self.year is not None
+                history_review = plan_enrollment_edit(self.root, self.class_id, self.year, change)
+                if (history_review.baseline.current.roster_token != preview.current_state_token
+                        or history_review.candidate.roster_token != preview.candidate_state_token):
+                    raise _Refusal("Enrollment history changed during review.")
             before = (
                 "(none)"
                 if preview.current_record is None
@@ -166,6 +179,8 @@ class _StudentFlow(_ImportFlow):
                 "Only this canonical enrollment changes. Historical producer work is preserved.",
                 file=self.output,
             )
+            if history_review is not None:
+                print("Verified enrollment history will be updated with this roster.", file=self.output)
             print("PREVIEW ONLY — no write occurred.", file=self.output)
             if (
                 self.read(
@@ -177,15 +192,20 @@ class _StudentFlow(_ImportFlow):
             with _local_year_lock(self.root):
                 if _context(self.root, self.class_id, self.year) != baseline:
                     raise _Refusal("Class or year changed; review again.")
-                result = commit_student_roster_edit(
-                    self.root,
-                    self.class_id,
-                    change,
-                    expected_current_state_token=preview.current_state_token,
-                    expected_candidate_state_token=preview.candidate_state_token,
-                    confirmed=True,
-                )
-            if result.outcome == "no_change":
+                if history_path_present(self.root, self.class_id) != (history_review is not None):
+                    raise _Refusal("Enrollment history changed during review.")
+                if history_review is not None:
+                    history_result = commit_enrollment_edit(history_review, change, confirmed=True)
+                    no_change = history_result.outcome == "no_change"
+                else:
+                    result = commit_student_roster_edit(
+                        self.root, self.class_id, change,
+                        expected_current_state_token=preview.current_state_token,
+                        expected_candidate_state_token=preview.candidate_state_token,
+                        confirmed=True,
+                    )
+                    no_change = result.outcome == "no_change"
+            if no_change:
                 return self.receipt(
                     TeacherMenuExit.BACK, "Enrollment already matched; no write."
                 )
@@ -195,6 +215,8 @@ class _StudentFlow(_ImportFlow):
                 "Enrollment change committed.",
                 TeacherDurability.COMMITTED,
             )
+        except EnrollmentCommitError as error:
+            return self.history_failure(error)
         except _Back:
             return None
         except _Return as nav:
