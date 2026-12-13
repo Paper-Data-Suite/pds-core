@@ -8,20 +8,21 @@ from pds_core._roster_write_lock import acquire_roster_write_lock
 from pds_core.classroom_menu_readonly import run_classroom_student_edit_preview
 from pds_core.classes import write_class_roster
 from pds_core.enrollment_history import (
-    commit_enrollment_import, commit_enrollment_rebaseline,
+    EnrollmentMembership, commit_enrollment_import, commit_enrollment_rebaseline,
     plan_enrollment_import, plan_enrollment_recovery, query_enrollment_membership,
 )
 from pds_core.routes import class_roster_path
 from pds_core.school_years import open_school_year
 from pds_core.teacher_context import (
-    SharedTeacherMenuRequest, TeacherContextHint, TeacherDurability, TeacherMenuExit,
+    SharedTeacherMenuRequest, SharedTeacherMenuResult, TeacherContextHint,
+    TeacherDurability, TeacherMenuExit,
 )
 from tests.test_issue256_enrollment_transactions import CLASS, YEAR, establish, roster, setup_class
 
 
 def test_query_current_historical_unknown_and_gap(tmp_path: Path) -> None:
     setup_class(tmp_path)
-    def query(student: str):
+    def query(student: str) -> EnrollmentMembership:
         return query_enrollment_membership(tmp_path, CLASS, YEAR, student)
     assert query("s2").status == "current"
     assert query("s2").history_integrity == "not_established"
@@ -64,7 +65,7 @@ def test_classroom_baseline_then_remove(tmp_path: Path) -> None:
         caller_application="PDS Core", return_token="synthetic",
         context=TeacherContextHint(workspace_root=tmp_path),
     )
-    def run(answers: list[str]):
+    def run(answers: list[str]) -> tuple[SharedTeacherMenuResult, str, str]:
         choices = iter(answers)
         out, err = StringIO(), StringIO()
         receipt = run_classroom_student_edit_preview(

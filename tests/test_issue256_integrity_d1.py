@@ -19,7 +19,7 @@ from pds_core._roster_write_lock import RosterWriteLockConflictError, roster_wri
 from pds_core.class_metadata import create_class_metadata, write_class_metadata_for_class
 from pds_core.classes import load_class_roster, write_class_roster
 from pds_core.roster_edits import StudentRosterChange, StudentRosterEditValidationError
-from pds_core.rosters import create_roster, write_roster
+from pds_core.rosters import Roster, _write_roster_unlocked, create_roster, write_roster
 from pds_core.routes import class_roster_path
 from tests.test_issue256_enrollment_transactions import CLASS, YEAR, establish, roster, setup_class
 
@@ -75,13 +75,12 @@ def test_transaction_fault_boundaries(tmp_path: Path, monkeypatch: pytest.Monkey
     setup_class(tmp_path)
     establish(tmp_path)
     review = review_drop(tmp_path)
-    writer = history._write_roster_unlocked
 
     def fail(*args: object, **kwargs: object) -> None:
         raise OSError("synthetic boundary fault")
 
-    def write_then_fail(*args, **kwargs):
-        writer(*args, **kwargs)
+    def write_then_fail(path: str | Path, roster: Roster, *, overwrite: bool = False) -> None:
+        _write_roster_unlocked(path, roster, overwrite=overwrite)
         raise OSError("synthetic post-replacement fault")
 
     with monkeypatch.context() as patch:
