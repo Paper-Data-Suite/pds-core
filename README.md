@@ -221,6 +221,12 @@ Existing consumers may retain compatible `pds-core>=0.6,<0.7` dependency ranges.
 
 ## Development Validation
 
+All development and qualification must use fictional data under the shared
+[PDS Synthetic Lab adoption policy](docs/synthetic_lab_adoption.md). Never
+access production workspaces or student files for testing, even read-only.
+Historical acceptance instructions do not override this policy. Run local
+validation only in a reviewed lab-contained test profile and environment.
+
 Run the complete local validation sequence from the repository root with:
 
 ```powershell
