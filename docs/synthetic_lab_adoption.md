@@ -1,6 +1,6 @@
 # Core Synthetic Lab adoption — #260
 
-Core accepted the installed enrollment-history candidate on both native Windows platforms. [Slice D](#dual-native-evidence) records the results and remaining Lab work. Sections A through C describe the original plan.
+Core accepted the installed enrollment-history candidate on both native Windows platforms. [Slice D](#dual-native-evidence) records the results and Lab registrations. Sections A through C describe the original plan.
 
 ## Authority and frozen inputs
 
@@ -136,6 +136,19 @@ Both platforms passed every row. Prefix each run suffix with `core260-c-`. Each 
 
 1. Reuse the accepted receipts. For a separately approved fresh qualification, verify the wheel, receipt, native B2 runtime, guard and sealed fixture above. Pin [Lab C](https://github.com/Paper-Data-Suite/pds-synthetic-lab/tree/0a950d5ffe871b1b5a1c87d5aa561e9fba0397dc) at tree `0dd5a2463b368df183f28766e699a8c73c8a060e` and verify the retained wrapper hash.
 2. The recorded invocation was `python -I -B -u Core260-C.py --architecture ARCH` using the full native acceptance interpreter path and the platform key above. The controller verifies admission and uses fresh marked clones. Preserve failed runs and stop on mismatch. Keep raw receipts in Lab custody.
-3. Lab owns registration and any sealing. Recheck custody, inventory and fresh-clone parity for each normal run before reuse. Keep all seven adverse runs per platform evidence-only. Registry reconciliation and sealing remain pending.
+3. For reuse, follow the [Lab custody instructions](https://github.com/Paper-Data-Suite/pds-synthetic-lab/blob/b3822c8536c19f55dee86b647990bc610e4cec1a/docs/core260-enrollment-history.md). Verify the marker, seal, registration, inventory and matching native runtime before using a fresh marked clone with an isolated profile. Never modify a sealed seed or replay the one-time D controller.
+
+### Registered enrollment-history fixtures
+
+Core accepts the [Lab handoff](https://github.com/Paper-Data-Suite/pds-core/issues/260#issuecomment-7894595632) for both normal runs. The [registry](https://github.com/Paper-Data-Suite/pds-synthetic-lab/blob/b3822c8536c19f55dee86b647990bc610e4cec1a/manifests/fixture-family.json) at `b3822c8536c19f55dee86b647990bc610e4cec1a` records the following fixtures. Each linked record binds the original C ZIP, parent fixture, native runtime, marker, seal, registration and parity receipts.
+
+| Platform | Sealed fixture | Verification clone | D ZIP SHA-256 |
+| --- | --- | --- | --- |
+| win-amd64 | [core260-history-e7034ce9fdd5fe8f](https://github.com/Paper-Data-Suite/pds-synthetic-lab/blob/b3822c8536c19f55dee86b647990bc610e4cec1a/manifests/verified/core260-history-e7034ce9fdd5fe8f.json) | `core260-d-e7034ce9fdd5fe8f` | `5459cd59ac42e2a67003724c9dcf87946134740d294d1a3aaffad2ba8a1b14d4` |
+| win-arm64 | [core260-history-3390956180f746ac](https://github.com/Paper-Data-Suite/pds-synthetic-lab/blob/b3822c8536c19f55dee86b647990bc610e4cec1a/manifests/verified/core260-history-3390956180f746ac.json) | `core260-d-3390956180f746ac` | `844ab97128e27ba66319ad22161c57a76c2c6df258d994a31381443232f9d420` |
+
+Lab independently verified both D bundles using controller revision `fcceb066db265d6cec267df6167957933a66db7f`. Core compared both committed records with the accepted C evidence. Each source, sealed seed and fresh clone has the same platform-specific 278-file inventory, with separate marker hashes. Lab reported all 12 membership observations matched, one baseline and two finalized transitions, zero coverage gaps and no pending or abandoned records.
+
+Keep all 14 adverse runs evidence-only. Retain the original runs, parent fixtures, seals, runtimes, receipts and ZIPs. Only the named D verification clones and matching profiles are initial cleanup candidates after closeout and identity and dependency checks. No cleanup is part of this change.
 
 [Core #261](https://github.com/Paper-Data-Suite/pds-core/issues/261) can use the reviewed cases for roster-writer planning. Cross-module writers and sync behavior remain outside this qualification. [#257](https://github.com/Paper-Data-Suite/pds-core/issues/257) retains publication vocabulary decisions. [#258](https://github.com/Paper-Data-Suite/pds-core/issues/258) retains release and installed compatibility checks. Source merge, Suite managed admission and publication remain separate decisions.
