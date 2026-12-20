@@ -1,6 +1,6 @@
-# Core Synthetic Lab adoption — #260 Slice A
+# Core Synthetic Lab adoption — #260
 
-Status: source audit and implementation specification; no new Core candidate or native fixture execution claimed.
+Core accepted the installed enrollment-history candidate on both native Windows platforms. [Slice D](#dual-native-evidence) records the results and remaining Lab work. Sections A through C describe the original plan.
 
 ## Authority and frozen inputs
 
@@ -84,4 +84,58 @@ Detailed case counts and IDs are frozen after exact fixture selection; no assert
 
 Keep one bounded receipt per platform with source SHA/tree, wheel and receipt digests, Lab revision, guard/runtime/fixture/run IDs, actual native architecture, package and dependency fingerprints, case-level PASS/FAIL/BLOCKED with reasons, exact intended changes and before/after sealed inventory. Preserve prior failures and accepted artifacts; retry only affected gates. Publish sanitized summary and native fixture recipe in shared registry, not raw host paths. Close #260 only after required reviewed documentation, native fixture, candidate-specific receipts and handoff accepted. No release, production install, dashboard work, or #261/#257 implementation authorized by this document.
 
-Current Slice A result: source authority and selected qualification entry points inspected; policy/documentation and retirement changes proposed on this branch. No new Windows execution or full source qualification yet. Next B requires exact local reconciliation and agreed Core admission contract with Lab owner.
+### Dual-native evidence
+
+The original [source qualification](https://github.com/Paper-Data-Suite/pds-core/issues/260#issuecomment-7792807964) used Core `dcdf28c8128c91018833eed85f1ffd05c3c5d4ba`, tree `ff2cd14049d336a0c61102ff7a1a82ce5bb55662`. B1-R4 ran `core260-source-352bf2cc3ab5398d` and `core260-source-bfc839d3f66c6412` on win-amd64. Of 3,957 tests, 3,933 passed and 24 skipped with zero failures or errors. Individual skip reasons are absent from the summary. Ruff, mypy and packaging passed. Both B2 environments used this same 419,333-byte development wheel. Version 0.6.7 alone cannot identify it.
+
+| Input | SHA-256 |
+| --- | --- |
+| Candidate wheel | `85da3eaf06b185b8a4ccb5063c31463df043da39925d92a2d786e067f5d66deb` |
+| Original build receipt | `91f7385c44bb0ab164d0a4479a5f93e025cf8f106645ea234f607c2341346731` |
+| B2 contract | `50d503729b36bef5b97b0c440b31bc9b2faf99821d74c606a0a23327ef9226ba` |
+| C recipe | `abc154cfd02404e2f4053f6f5093cb4ef198900a01960fec126d3e7cc68d776d` |
+| C semantic probe | `915459445cc7791c632ba759b6b240d6d535332a756eed943351651b43dcef9d` |
+| Core260-C.py | `779b8d1528ce7ba11f82cd796d252d5e44993891636e51521b49d3fef7b112fa` |
+
+The [pinned Lab contract](https://github.com/Paper-Data-Suite/pds-synthetic-lab/blob/bf0acc5b70e88c7d226f012e8cfc3ac0f2c21ac4/manifests/candidate-runtime-core260.json) gives the seven companion wheel hashes, official runtime identities and fixture sources. Use the candidate wheel in place of the official Core pin only in the isolated candidate environment. Both environments passed pip check and matched the 113-file Core payload. Transitive dependencies were recorded per runtime without a common hash lock.
+
+#### win-amd64
+
+- [B2 receipt summary](https://github.com/Paper-Data-Suite/pds-core/issues/260#issuecomment-7794448256) · Claw, Python 3.11.9, pip 24.0, cryptography 46.0.7
+- Guard `suite23-guard-243cf6a1598b17e7`, fixture `suite23-dashboard-45358a4d79a80300`, runtime `core260-candidate-bb52f2fc56db80c8`
+- Runtime inventory SHA-256 `8c5352f93c29e3e98ec5fdaaaa96751f796474d8a6ca7c68cfa4453c894e5add`
+- Sealed fixture before and after, 275 files, SHA-256 `e53a347ca28333c15c765c782731f4eba3823174440543c02fe6c0329db42c0e`
+- Normal clone after, 278 files, SHA-256 `186dc5fbdd5b8c6386c2891b440141ff7a515fc2eaf52125693fa9d8404206ed`
+- Receipt ZIP, 300,959 bytes, SHA-256 `59fd7cc07203a10bf5ca31c48df505de670edc854f13efde073b115fb97788b7`
+
+#### win-arm64
+
+- [B2 receipt summary](https://github.com/Paper-Data-Suite/pds-core/issues/260#issuecomment-7794784194) · Surface, Python 3.13.17, pip 26.2.2, cryptography 46.0.3
+- Guard `suite23-guard-eb275337cf734259`, fixture `suite23-dashboard-41e71bed8dc4ae22`, runtime `core260-candidate-119a23d8f34c0b9a`
+- Runtime inventory SHA-256 `0566e48c9e22dc980db9a3a79e26f56fa5e1a9d07230190d02be8ce495b83430`
+- Sealed fixture before and after, 275 files, SHA-256 `c92498d8e2adfb729caf5c27fa0289d7120727227a41ad8f7467802fa28847df`
+- Normal clone after, 278 files, SHA-256 `17e3cf9a48f944146a275b55c99dd1e0e090c85b1553ec16c782795b6ba5bf9f`
+- Receipt ZIP, 301,246 bytes, SHA-256 `639e2d288fa6decfde8994e52a8534a8218297e94a115c38f8bc3fba1cf38ec9`
+
+#### Slice C results
+
+Both platforms passed every row. Prefix each run suffix with `core260-c-`. Each ZIP passed CRC and exact membership checks with 26 receipts, 24 verified hash links, eight inventory comparisons, 56 successful named checks and 20 unchanged refusal or no-op snapshots. Readbacks reported zero workspace and profile writes. The official and candidate runtimes stayed unchanged.
+
+| Case | Claw | Surface | Verified result |
+| --- | --- | --- | --- |
+| normal | e7034ce9fdd5fe8f | 3390956180f746ac | Baseline and two transitions. Removed lab101 is historically verified, added lab199 is current and lab198 is unknown. Only class 1 roster and history changed. |
+| stale | 244cf43fa46b56a3 | edd8add7fd806caf | Intervening removal retained. Stale proposal refused. |
+| legacy | 3e0f67becdf83624 | abade7fa5adcd6da | Rebaseline records one gap without inventing a transition. |
+| pending-before | 7aec9033c2674b4e | 90d1e957bbef0e87 | Original roster retained. Pending bytes archived exactly and one gap recorded. |
+| pending-after | d2fde331c2ac7c45 | 1d3335aecfd3f681 | Changed roster retained. Pending bytes archived exactly and one gap recorded. |
+| finalized-pending | c21b44e568e12812 | 19492557252fcd89 | Confirmed cleanup preserves the finalized transition with zero gaps. |
+| scope-missing | 3b4d220627eb561f | 4eb4bf1470c3e70b | Missing class metadata yields unknown membership and unavailable integrity. |
+| scope-incarnation | 92fa106896c8ba27 | 533ae7d9d75108f6 | Changed class identity yields conflict. Both scope cases preserve the original ledger. |
+
+#### Operator and registry handoff
+
+1. Reuse the accepted receipts. For a separately approved fresh qualification, verify the wheel, receipt, native B2 runtime, guard and sealed fixture above. Pin [Lab C](https://github.com/Paper-Data-Suite/pds-synthetic-lab/tree/0a950d5ffe871b1b5a1c87d5aa561e9fba0397dc) at tree `0dd5a2463b368df183f28766e699a8c73c8a060e` and verify the retained wrapper hash.
+2. The recorded invocation was `python -I -B -u Core260-C.py --architecture ARCH` using the full native acceptance interpreter path and the platform key above. The controller verifies admission and uses fresh marked clones. Preserve failed runs and stop on mismatch. Keep raw receipts in Lab custody.
+3. Lab owns registration and any sealing. Recheck custody, inventory and fresh-clone parity for each normal run before reuse. Keep all seven adverse runs per platform evidence-only. Registry reconciliation and sealing remain pending.
+
+[Core #261](https://github.com/Paper-Data-Suite/pds-core/issues/261) can use the reviewed cases for roster-writer planning. Cross-module writers and sync behavior remain outside this qualification. [#257](https://github.com/Paper-Data-Suite/pds-core/issues/257) retains publication vocabulary decisions. [#258](https://github.com/Paper-Data-Suite/pds-core/issues/258) retains release and installed compatibility checks. Source merge, Suite managed admission and publication remain separate decisions.
