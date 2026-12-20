@@ -2,7 +2,7 @@
 
 Use a fresh admitted fictional source-test sandbox per case, with isolated
 pytest temp, profile and caches. No existing fixture or workspace input.
-The two baseline cases must fail on an unsafe commit. A missing injection
+The four baseline cases must fail on an unsafe commit. A missing injection
 is a broken witness, never evidence of a fix. Retarget the hook if the
 writer changes. This file does not confer installed runtime admission.
 """
@@ -13,6 +13,7 @@ from pathlib import Path
 
 import pytest
 
+import pds_core.roster_edits as edits
 import pds_core.roster_imports as imports
 from pds_core.classes import write_class_roster
 from pds_core.enrollment_history import (
@@ -25,6 +26,7 @@ from pds_core.routes import class_roster_path
 from pds_core.school_years import open_school_year
 from pds_core.class_metadata import create_class_metadata, write_class_metadata_for_class
 from pds_core.teacher_context import TeacherDurability
+from tests import test_issue241_roster_cli as student_cli
 from tests.cli.test_cli_roster_imports import _run_json
 from tests.test_issue242_roster_import_menu import (
     CLASS, START, YEAR, _csv, _go, _invoke, _row,
@@ -53,11 +55,12 @@ def _cli(root: Path, source: Path, capsys: pytest.CaptureFixture[str]) -> bool:
     return code == 0
 
 
+@pytest.mark.parametrize("operation", ["import", "remove"])
 @pytest.mark.parametrize("route", ["cli", "menu"])
 @pytest.mark.parametrize("intervene", [False, True], ids=["control", "baseline"])
-def test_import_at_lock_boundary(
+def test_write_at_lock_boundary(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
-    capsys: pytest.CaptureFixture[str], route: str, intervene: bool,
+    capsys: pytest.CaptureFixture[str], route: str, intervene: bool, operation: str,
 ) -> None:
     root = tmp_path / "workspace"
     root.mkdir()
@@ -76,11 +79,12 @@ def test_import_at_lock_boundary(
     assert query_enrollment_membership(
         root, CLASS, YEAR, "1002"
     ).history_integrity == "not_established"
-    real_lock = imports.acquire_roster_write_lock
+    writer = imports if operation == "import" else edits
+    real_lock = writer.acquire_roster_write_lock
     snapshots: list[dict[Path, bytes]] = []
 
     @contextmanager
-    def boundary(path: Path, *, create_parent: bool) -> Iterator[None]:
+    def boundary(path: Path, *, create_parent: bool = False) -> Iterator[None]:
         assert path == target and not snapshots
         # The classroom holds a transient, empty year lock until return.
         year_lock = Path(".school-year.write.lock")
@@ -104,12 +108,22 @@ def test_import_at_lock_boundary(
         with real_lock(path, create_parent=create_parent):
             yield
 
-    monkeypatch.setattr(imports, "acquire_roster_write_lock", boundary)
-    if route == "cli":
+    monkeypatch.setattr(writer, "acquire_roster_write_lock", boundary)
+    if route == "cli" and operation == "remove":
+        assert student_cli.CLASS == CLASS
+        change = student_cli._source(tmp_path, student_cli._change("remove", "1002"))
+        original_change = change.read_bytes()
+        preview = student_cli._preview(root, change)
+        status, payload, errors = student_cli._commit(root, change, preview)
+        assert status in (0, 4) and not errors
+        success = status == 0
+        assert payload["ok"] is success and change.read_bytes() == original_change
+    elif route == "cli":
         success = _cli(root, source, capsys)
     else:
         # Disable the test-only shortcut so normal capability dispatch runs.
-        result, _, _ = _invoke(root, monkeypatch, _go(source, "C"), enabled=False)
+        answers = _go(source, "C") if operation == "import" else ["2", "1", "2", "R", "C"]
+        result, _, _ = _invoke(root, monkeypatch, answers, enabled=False)
         assert result.durability in (TeacherDurability.COMMITTED, TeacherDurability.NO_CHANGE)
         success = result.durability is TeacherDurability.COMMITTED
 
@@ -126,11 +140,11 @@ def test_import_at_lock_boundary(
         if intervene:
             assert dropped.status == retained.status == "conflicted"
             assert dropped.history_integrity == retained.history_integrity == "conflicted"
-            pytest.fail(f"{route} accepted stale import over a new baseline, ledger unchanged")
+            pytest.fail(f"{route} accepted stale {operation} over a new baseline, ledger unchanged")
         assert dropped.status == "unknown" and retained.status == "current"
         assert dropped.history_integrity == retained.history_integrity == "not_established"
     else:
-        assert intervene, "Untracked control import failed"
+        assert intervene, "Untracked control write failed"
         assert after == reviewed
         assert dropped.status == retained.status == "current"
         assert dropped.history_integrity == retained.history_integrity == "coherent"
