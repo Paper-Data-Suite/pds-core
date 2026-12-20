@@ -9,7 +9,7 @@ import os
 import subprocess
 import sys
 from pathlib import Path
-from typing import get_type_hints
+from typing import Callable, cast, get_type_hints
 
 import pytest
 
@@ -216,8 +216,10 @@ def test_allow_notes_default_is_off_and_required_flags_not_implicit() -> None:
     )
     with pytest.raises(TypeError):
         parse_shared_teacher_command(":notes")  # type: ignore[call-arg]
+    # Deliberately bypass static signature checking to test runtime rejection.
+    invalid_call = cast(Callable[..., SharedTeacherCommand | None], parse_shared_teacher_command)
     with pytest.raises(TypeError):
-        parse_shared_teacher_command(":notes", PromptKind.MENU_CHOICE, True)  # type: ignore[call-arg]
+        invalid_call(":notes", PromptKind.MENU_CHOICE, True)
 
 
 def test_existing_navigation_parser_still_handles_b_m_q_a_without_notes() -> None:
