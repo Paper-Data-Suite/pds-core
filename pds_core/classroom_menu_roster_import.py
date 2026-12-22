@@ -39,6 +39,7 @@ from pds_core.roster_imports import (
     RosterImportPreview,
     RosterImportWriteError,
     _roster_state_token,
+    RosterImportHistoryConflictError,
     commit_roster_import,
     plan_roster_import,
 )
@@ -326,6 +327,7 @@ class _ImportFlow:
                             fresh,
                             expected_current_state_token=preview.current_state_token,
                             expected_candidate_state_token=preview.candidate_state_token,
+                            require_history_absent=True,
                         )
                 except (RosterWriteError, RosterImportWriteError):
                     _outcome_notice(
@@ -349,6 +351,8 @@ class _ImportFlow:
             return None
         except _Return as nav:
             return self.receipt(nav.outcome, "Roster review returned.")
+        except RosterImportHistoryConflictError as error:
+            _outcome_notice(str(error), file=self.errors)
         except _Refusal as error:
             _outcome_notice(str(error), file=self.errors)
         except (

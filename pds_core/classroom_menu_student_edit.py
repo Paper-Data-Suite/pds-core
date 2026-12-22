@@ -202,6 +202,7 @@ class _StudentFlow(_ImportFlow):
                         self.root, self.class_id, change,
                         expected_current_state_token=preview.current_state_token,
                         expected_candidate_state_token=preview.candidate_state_token,
+                        require_history_absent=True,
                         confirmed=True,
                     )
                     no_change = result.outcome == "no_change"
@@ -237,7 +238,9 @@ class _StudentFlow(_ImportFlow):
                 file=self.errors,
             )
         except StudentRosterEditError as error:
-            if error.reason == "empty_roster":
+            if error.reason == "history_conflict":
+                _outcome_notice(str(error), file=self.errors)
+            elif error.reason == "empty_roster":
                 _outcome_notice(
                     "Removing the final student is not supported by the current roster contract.",
                     file=self.errors,

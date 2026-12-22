@@ -10,6 +10,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Final
 
+from pds_core._enrollment_history import EnrollmentHistoryError
+from pds_core._enrollment_history_storage import require_history_absent_locked
 from pds_core._roster_write_lock import (
     RosterWriteLockConflictError,
     RosterWriteLockError,
@@ -133,6 +135,10 @@ class RosterImportConflictError(RosterImportError):
         super().__init__(message)
 
 
+class RosterImportHistoryConflictError(RosterImportConflictError):
+    """A roster-only commit could not verify continued history absence."""
+
+
 class RosterImportCandidateChangedError(RosterImportConflictError):
     """Raised when the candidate no longer matches the reviewed candidate."""
 
@@ -213,6 +219,7 @@ def commit_roster_import(
     *,
     expected_current_state_token: str,
     expected_candidate_state_token: str,
+    require_history_absent: bool = False,
 ) -> RosterImportCommitResult:
     """Atomically replace a canonical roster only if the reviewed state is current."""
     target_class_id = validate_identifier(class_id, "class_id")
@@ -240,6 +247,14 @@ def commit_roster_import(
     roster_path = class_roster_path(workspace_root, target_class_id)
     try:
         with acquire_roster_write_lock(roster_path, create_parent=True):
+            if require_history_absent:
+                try:
+                    require_history_absent_locked(workspace_root, target_class_id)
+                except EnrollmentHistoryError as error:
+                    raise RosterImportHistoryConflictError(
+                        "Cannot confirm enrollment history is absent. "
+                        "Review enrollment history in Classroom before importing."
+                    ) from error
             current_roster, current_state_token = _load_current_state(
                 workspace_root, target_class_id
             )

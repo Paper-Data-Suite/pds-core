@@ -246,6 +246,10 @@ _ERROR_MESSAGES: Mapping[str, str] = {
     "invalid_roster": "The current roster failed validation.",
     "empty_roster": "The final student cannot be removed.",
     "unsupported_field": "An edited field is absent from roster columns.",
+    "history_conflict": (
+        "Cannot confirm enrollment history is absent. "
+        "Review enrollment history in Classroom before editing."
+    ),
     "current_state_changed": "Roster changed; preview again before committing.",
     "candidate_changed": "Proposed change differs from the reviewed preview.",
     "write_conflict": "Another roster writer is active; preview again.",
@@ -356,6 +360,7 @@ def handle_student_roster_commit(
             change,
             expected_current_state_token=args.expected_current_state_token,
             expected_candidate_state_token=args.expected_candidate_state_token,
+            require_history_absent=True,
             confirmed=args.confirm,
         )
     except (RosterEditChangeFileError, StudentRosterEditError) as error:

@@ -150,6 +150,8 @@ def _safe_error(
             "roster_import.candidate_changed",
             "Candidate roster changed after preview; create a new preview before committing.",
         )
+    if isinstance(error, roster_import_service.RosterImportHistoryConflictError):
+        return "roster_import.history_conflict", str(error)
     if isinstance(error, RosterImportConflictError):
         if error.expected_state_token is None:
             return (
@@ -283,6 +285,7 @@ def handle_roster_import_commit(
             args.candidate_csv,
             expected_current_state_token=args.expected_current_state_token,
             expected_candidate_state_token=args.expected_candidate_state_token,
+            require_history_absent=True,
         )
     except (IdentifierValidationError, RosterError) as error:
         return _emit_error(
