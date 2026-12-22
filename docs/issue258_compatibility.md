@@ -1,0 +1,42 @@
+# #258 · release review and migration draft
+
+2026-12-22. Preparation only on 258-compatibility-audit. No final release branch, version change, RC, package publication or managed approval. The version 0.6.8 is provisional.
+
+## Baseline and scope
+
+The [released baseline](releases/v0.6.7.md) tag resolves to 0431ecb992898772f150dbda761c411f00a7ec21, tree f97b9d07f543953509e423431084060454013bc5. GitHub release API metadata matched all four recorded digests, including wheel f2e6cc3ce38683a9eb574782a6f61369be0f237ed4d19dd3e6a3fd55596dd0dd and sdist a9d633c0620b7cc1a03b0011cea85b1ee8f727338194e455afaa77e6423241ff. Rehash actual bytes at admission. Reject substitution of the #260 development wheel 85da3eaf06b185b8a4ccb5063c31463df043da39925d92a2d786e067f5d66deb despite matching version.
+
+- #256 via PR #259 at f81b5ed0ae3c7feb6ea84cfec64320a8eef3f626, tree 98dde4ff65adbb6f8e89d6b14a92dce89b1c7e5d. Adds opt-in history, membership queries, reviewed recovery and classroom flows.
+- #260 via PR #262 at 87a30fcc0bc3498778a9e4de8fb1535e168d096b, tree 187e75577a69fac1b6b1ef44d030d66f171bc4a9. [Native reference evidence](synthetic_lab_adoption.md) remains scoped to those artifacts.
+- From v0.6.7 to this main, Python >=3.11, no runtime dependencies, pds-core and core entry points remain unchanged. Academic catalog application ID validation received a typing correction. No new canonical publication kind.
+- #261 requires [writer review](https://github.com/Paper-Data-Suite/pds-core/blob/a78134c1c68f3219514b4cf962a0416d010ca0be/docs/issue261_b1.md), adapter dispositions, adverse and mixed-version qualification. #257 requires [joint decisions](https://github.com/Paper-Data-Suite/pds-core/blob/39c092616479a03a8f2403b697c61172e670d359/docs/issue257_joint_fixture.md). No release-driven deferral. Reassess version and bounds before any release branch.
+
+## Released consumers
+
+[Fixture v5](../tests/fixtures/released_consumers/v5/manifest.json) at b98fe1e3e77b3968699a1155b91b30a9aafc95c9 pins GitHub wheel names, URLs and SHA-256. Tagged pyproject declarations and release digests checked against the [source matrix](https://github.com/Paper-Data-Suite/pds-core/blob/4b56398a78b313f18cd4623b0256018149e60233/docs/issue261_writer_adoption.md). These are source and metadata observations. No new installed results.
+
+| Release | Declared Core | Command | Additional native gate |
+|---|---|---|---|
+| ScoreForm 0.13.0 | >=0.6.5,<0.7 | scoreform | #232 roster, session return and result publication |
+| Quillan 0.10.6 | >=0.6.5,<0.7 | quillan | #432 before #426, staged saves and result publication. Development 7b0e712 requires >=0.6.7 |
+| Concord 0.3.4 | >=0.6.6,<0.7 | concord | Scored reader regression, #189 separate non-scored contract |
+| Meridian 0.4.3 | >=0.6.5,<0.7 | meridian | #152 membership and #131 authorization, no grading inference |
+| Portia 0.2.0 | >=0.6.3,<0.7 | portia | Module operations, intervention regression. No declared publication or routing entry point |
+| Vitrine 0.4.0 | >=0.6.6,<0.7 | vitrine | Routing, module operations, Suite pin mismatch review |
+| Suite 0.2.0 | >=0.6.3,<0.7 | pds | #74 KEEP, guarded apply and restore, #75 exact composition |
+
+Clavis tree 72405452acb0f0c4d1b0d2018878be33a0d852ab and Studio d07b609ef95514deb5843fb9de7d4e438f8e4457 returned complete recursive listings without TOML, requirements text, setup.py, setup.cfg or package.json declarations. No floor inferred. Any move to 0.7 requires revisiting all seven upper bounds. Even within range, require exact capability and artifact approval.
+
+## Draft teacher release notes and migration
+
+Verified enrollment history records membership observed from an explicitly confirmed baseline onward. Existing rosters remain current. No automatic conversion or backfill occurs. Before enabling history, coordinate all writers and verify a restorable backup of class metadata, roster, ledger and related work. Use the classroom history action only in an approved composition. Keep older writers away from tracked classes.
+
+A prior observation cannot establish attendance dates, transfer, authorship or grading eligibility. On stale review, reopen and review the class again. On an uncertain save stop and preserve pending files, finalized records and locks. Follow [reviewed recovery](enrollment_history_contract.md). Restore only to a separate verified location and compare class incarnation and complete lineage before any switch. Never downgrade in place after incompatible publications. Omit claims for #261 and #257 until accepted.
+
+## Consolidated qualification procedure for Claw and Surface
+
+1. After accepted feature merges, verify clean main commit and tree, release version and dependency floors. Freeze the reviewed release commit and raw tree. Independently bind Lab revision, guards, launcher, source archive, fixture hashes, protected inventories, Python executable, native architecture, build backend, tools and dependency hashes. Stop on drift. No reuse of a consumed context.
+2. In separate admitted source and build contexts use the pinned interpreter for `-m ruff check .`, `-m mypy .`, `-m pytest tests` and `-m build --no-isolation` with pre-provisioned dependencies. Record collections, skips, complete failures and reproducible build environment including source epoch. No fetching dependencies. Inspect clean wheel and sdist contents, metadata, resources, entry points and accepted modules. Adapt the version-specific v0.6.7 verifier after scope freeze. Run Twine checks and record both SHA-256 hashes. Bind the same wheel to both native runs.
+3. Require independent installation authorization and fresh native win-amd64 and win-arm64 measurements. Reject emulation, stale markers, reparse or sync overlap, profile leakage and source shadowing. Verify exact installed inventories and pip check, run isolated imports and help/version for each fixture row, validate all declared and absent providers. Existing qualification scripts require Lab wrapping and review before execution.
+4. Exercise released control, new Core with old consumers, adopted adapters and combined Suite. Verify unsupported new-on-old refusal. Include Notes, teacher commands, routing, Standards, periods, registry, catalog and module operations. Use each platform's own freshly admitted #260 clone and 12 membership observations before mutation. Include pending restart, paired refusal, stale writes, independent restore and cross-module readback. Require exact #257 reader disposition before any evidence-only publication.
+5. Compare protected inventories throughout. Record native command, revision, runtime, run ID, artifact and receipt digests, permitted deltas and failures. Retain evidence in Lab custody. Require independent review, owner approval and Suite #75 disposition. No authenticated RC invocation is available before source freeze and Lab measurement.
