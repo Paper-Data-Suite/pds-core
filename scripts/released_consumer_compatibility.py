@@ -23,7 +23,7 @@ FIXTURE_RECORD_TYPE: Final[str] = "pds_core_released_consumer_compatibility_fixt
 FIXTURE_SCHEMA_VERSION: Final[str] = "1"
 EXPECTED_CORE_VERSION: Final[str] = "0.6.4"
 SUPPORTED_RELEASE_CANDIDATE_VERSIONS: Final[frozenset[str]] = frozenset(
-    {"0.6.4", "0.6.5", "0.6.6", "0.6.7"}
+    {"0.6.4", "0.6.5", "0.6.6", "0.6.7", "0.6.8"}
 )
 SOURCE_CORE_VERSION: Final[str] = "0.6.1"
 PROVISIONAL_CORE_VERSION: Final[str] = "0.6.2"
@@ -399,7 +399,7 @@ def load_compatibility_fixture(path: Path) -> CompatibilityFixture:
     )
     if candidate_version not in SUPPORTED_RELEASE_CANDIDATE_VERSIONS:
         raise CompatibilityFixtureError(
-            "fixture must target Core 0.6.4, 0.6.5, 0.6.6, or 0.6.7."
+            "fixture must target Core 0.6.4, 0.6.5, 0.6.6, 0.6.7, or 0.6.8."
         )
     consumers = tuple(
         _parse_consumer(item, candidate_version)
@@ -408,7 +408,14 @@ def load_compatibility_fixture(path: Path) -> CompatibilityFixture:
     ids = [item.component_id for item in consumers]
     if len(ids) != len(set(ids)):
         raise CompatibilityFixtureError("fixture contains duplicate component_id values.")
-    if frozenset(ids) != REQUIRED_CONSUMERS:
+    if candidate_version == "0.6.8":
+        if frozenset(ids) != REQUIRED_CONSUMERS | {"portia"}:
+            raise CompatibilityFixtureError(
+                "Core 0.6.8 requires the six historical consumers plus Portia."
+            )
+        if any(item.release.sha256 is None for item in consumers):
+            raise CompatibilityFixtureError("Core 0.6.8 requires pinned consumer digests.")
+    elif frozenset(ids) != REQUIRED_CONSUMERS:
         raise CompatibilityFixtureError(
             "fixture must contain exactly ScoreForm, Quillan, Concord, Meridian, "
             "Vitrine, and Paper Data Suite."
