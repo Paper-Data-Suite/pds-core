@@ -310,3 +310,23 @@ def test_offline_orchestration(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, 
     result = json.loads(evidence.read_bytes())
     assert result["overall_status"] == ("pass" if case == "complete" else "fail")
     assert len(result["consumers"]) == len(seen) == {"partial": 2, "malformed": 1, "complete": 7}[case]
+
+
+@pytest.mark.parametrize("location", ["core", "transitive", "clean", "invalid"])
+def test_offline_requires_local_dependencies(tmp_path: Path, location: str) -> None:
+    house = tmp_path / "wheels"
+    house.mkdir()
+    core = tmp_path / _CORE
+    for name, path in (("core", core), ("transitive", house / "other.whl")):
+        requires = "example>=1"
+        if name == location:
+            requires = "example @ https://example.invalid/example.whl"
+        elif location == "invalid":
+            requires = "invalid @"
+        with zipfile.ZipFile(path, "w") as archive:
+            archive.writestr("example.dist-info/METADATA", f"Requires-Dist: {requires}\n")
+    if location == "clean":
+        runner._check_offline_inputs(core, house)
+    else:
+        with pytest.raises(runner.QualificationError):
+            runner._check_offline_inputs(core, house)

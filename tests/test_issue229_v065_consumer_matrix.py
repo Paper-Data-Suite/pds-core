@@ -47,8 +47,8 @@ def test_v064_fixture_is_byte_identical_to_historical_reviewed_git_blob() -> Non
     assert load_compatibility_fixture(OLD).candidate_core_version == "0.6.4"
 
 
-def test_v065_remains_supported_beside_v067() -> None:
-    assert SUPPORTED_RELEASE_CANDIDATE_VERSIONS == frozenset({"0.6.4", "0.6.5", "0.6.6", "0.6.7"})
+def test_v065_remains_supported_beside_v068() -> None:
+    assert SUPPORTED_RELEASE_CANDIDATE_VERSIONS == frozenset({"0.6.4", "0.6.5", "0.6.6", "0.6.7", "0.6.8"})
     assert load_compatibility_fixture(NEW).candidate_core_version == "0.6.5"
     assert load_compatibility_fixture(OLD).candidate_core_version == "0.6.4"
 
@@ -86,7 +86,7 @@ def test_v065_changes_only_explicit_candidate_and_refreshed_release_rows() -> No
     assert older == newer
 
 
-@pytest.mark.parametrize("unsupported", ["0.6.3", "0.6.8", "1.0.0"])
+@pytest.mark.parametrize("unsupported", ["0.6.3", "0.6.9", "1.0.0"])
 def test_version_scope_rejects_unreviewed_candidates(
     tmp_path: Path, unsupported: str
 ) -> None:
@@ -120,3 +120,11 @@ def test_release_candidate_notes_do_not_claim_final_release() -> None:
         assert marker in plan
     assert "candidate" in release.lower()
     assert "historical" in plan.lower()
+
+def test_v065_cannot_be_relabeled_as_v5(tmp_path: Path) -> None:
+    value = _raw(NEW)
+    value["candidate_core_version"] = "0.6.8"
+    path = tmp_path / "relabeled.json"
+    path.write_text(json.dumps(value), encoding="utf-8")
+    with pytest.raises(CompatibilityFixtureError, match="plus Portia"):
+        load_compatibility_fixture(path)

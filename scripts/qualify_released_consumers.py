@@ -12,6 +12,10 @@ import tempfile
 import urllib.error
 import urllib.request
 import venv
+import zipfile
+from email import message_from_bytes
+
+from packaging.requirements import InvalidRequirement, Requirement
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Final, cast
@@ -765,6 +769,28 @@ def _run_qualification(
     return 0 if passed else 1
 
 
+def _check_offline_inputs(core: Path, wheelhouse: Path) -> None:
+    """Pip --no-index still permits direct references, even transitively."""
+    if not wheelhouse.is_absolute() or not wheelhouse.is_dir():
+        raise QualificationError("Supply an absolute offline wheelhouse.")
+    try:
+        for wheel in (core, *wheelhouse.iterdir()):
+            if wheel.is_symlink() or not wheel.is_file() or wheel.suffix != ".whl":
+                raise QualificationError("Offline inputs must be regular wheels only.")
+            with zipfile.ZipFile(wheel) as archive:
+                names = [n for n in archive.namelist() if n.endswith(".dist-info/METADATA")]
+                if len(names) != 1 or "/" in names[0].split(".dist-info/")[0]:
+                    raise QualificationError("Ambiguous offline wheel metadata.")
+                headers = message_from_bytes(archive.read(names[0]))
+                if headers.defects:
+                    raise QualificationError("Invalid offline wheel metadata.")
+                for raw in headers.get_all("Requires-Dist", []):
+                    if Requirement(str(raw)).url is not None:
+                        raise QualificationError("Direct dependency references are not offline inputs.")
+    except (OSError, InvalidRequirement, zipfile.BadZipFile) as error:
+        raise QualificationError("Cannot validate offline wheel dependencies.") from error
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(
         description=(
@@ -805,6 +831,7 @@ def main() -> int:
                 raise QualificationError(
                     "v5 needs explicit --work-root, --evidence, --core-sha256 and --wheelhouse."
                 )
+            _check_offline_inputs(args.core_wheel, args.wheelhouse)
         elif args.wheelhouse or args.core_sha256:
             raise QualificationError("Offline admission arguments require the v5 fixture.")
         if args.work_root is not None:
