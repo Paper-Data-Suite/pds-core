@@ -9,11 +9,11 @@ import pytest
 import pds_core.enrollment_history as history
 import pds_core.reviewed_roster as writer
 import pds_core._enrollment_history_storage as storage
-from pds_core._enrollment_history import EnrollmentHistoryError
+from pds_core._enrollment_history import EnrollmentHistoryError, EnrollmentRecord
 from pds_core._enrollment_history_storage import read_history
 from pds_core._roster_write_lock import acquire_roster_write_lock
 from pds_core.roster_edits import StudentRosterChange
-from pds_core.rosters import Roster, load_roster
+from pds_core.rosters import Roster, _write_roster_unlocked, create_roster, load_roster
 from tests.witness_issue261_exact import CLASS, YEAR, change_bytes, prepare, roster
 
 
@@ -318,3 +318,132 @@ def test_finalized_before_cleanup(tmp_path: Path, monkeypatch: pytest.MonkeyPatc
     del before[pending]
     assert snapshot(tmp_path) == before
     assert history.query_enrollment_membership(tmp_path, CLASS, YEAR, "s2").status == "historically_verified"
+
+
+@pytest.mark.parametrize("case", ["raw", "year", "metadata", "post-write"])
+def test_tracked_stage_drift(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, case: str) -> None:
+    path = prepare(tmp_path, True)
+    proposal = roster("s1")
+    review = writer.plan_reviewed_roster(tmp_path, CLASS, YEAR, proposal)
+    scope = review.baseline.scope
+    ledger = path.with_name("enrollment_history")
+    prior = snapshot(ledger)
+    pending = ledger / "pending.json"
+
+    def intervene(root: Path, record: EnrollmentRecord) -> None:
+        storage.prepare_transition_locked(root, record)
+        if case == "raw":
+            change_bytes(path)
+        else:
+            target = (root / "settings" / "school_year.json" if case == "year"
+                      else path.with_name("class.json"))
+            target.write_bytes(target.read_bytes() + b" ")
+
+    def drift_after(target: Path, value: Roster, *, overwrite: bool) -> None:
+        _write_roster_unlocked(target, value, overwrite=overwrite)
+        change_bytes(target)
+
+    if case == "post-write":
+        monkeypatch.setattr(history, "_write_roster_unlocked", drift_after)
+    else:
+        monkeypatch.setattr(history, "prepare_transition_locked", intervene)
+    with pytest.raises(history.EnrollmentCommitError) as failure:
+        writer.commit_reviewed_roster(review, tmp_path, CLASS, YEAR, proposal, confirmed=True)
+    assert failure.value.outcome == (
+        "roster_committed_history_uncertain" if case == "post-write" else "history_uncertain"
+    )
+    expected = _EXPECTED["drop"] if case == "post-write" else _ORIGINAL
+    if case in {"raw", "post-write"}:
+        expected = expected.replace(b"\r\n", b"\n")
+    assert path.read_bytes() == expected
+    assert snapshot(ledger) == {**prior, pending: pending.read_bytes()}
+    inventory = read_history(tmp_path, scope)
+    assert inventory.pending is not None and not inventory.pending_matches_finalized
+    before = snapshot(tmp_path)
+    with pytest.raises(writer.RosterReviewError) as blocked:
+        writer.plan_reviewed_roster(tmp_path, CLASS, YEAR, proposal)
+    assert blocked.value.reason == "pending"
+    recovery = history.plan_enrollment_recovery(tmp_path, CLASS, YEAR)
+    with pytest.raises(EnrollmentHistoryError):
+        history.cleanup_enrollment_recovery(recovery, confirmed=True)
+    assert snapshot(tmp_path) == before
+
+
+@pytest.mark.parametrize("tracked", [False, True])
+def test_drift_between_locks(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, tracked: bool) -> None:
+    path = prepare(tmp_path, tracked)
+    proposal = roster("s1")
+    review = writer.plan_reviewed_roster(tmp_path, CLASS, YEAR, proposal)
+    before = snapshot(tmp_path)
+
+    @contextmanager
+    def intervene(root: Path) -> Iterator[None]:
+        from pds_core.classroom_school_year_commit import _local_year_lock
+        with _local_year_lock(root):
+            change_bytes(path)
+            yield
+
+    def forbidden(target: Path) -> None:
+        pytest.fail("Must stop before acquiring the class lock on a changed target")
+
+    monkeypatch.setattr(writer, "_local_year_lock", intervene)
+    monkeypatch.setattr(writer, "acquire_roster_write_lock", forbidden)
+    with pytest.raises(writer.RosterReviewError) as result:
+        writer.commit_reviewed_roster(review, tmp_path, CLASS, YEAR, proposal, confirmed=True)
+    assert result.value.reason == "stale"
+    assert snapshot(tmp_path) == {**before, path: _ORIGINAL.replace(b"\r\n", b"\n")}
+
+
+def test_history_disappeared(tmp_path: Path) -> None:
+    path = prepare(tmp_path, True)
+    proposal = roster("s1")
+    review = writer.plan_reviewed_roster(tmp_path, CLASS, YEAR, proposal)
+    path.with_name("enrollment_history").rename(tmp_path / "held")
+    before = snapshot(tmp_path)
+    with pytest.raises(writer.RosterReviewError) as refusal:
+        writer.commit_reviewed_roster(review, tmp_path, CLASS, YEAR, proposal, confirmed=True)
+    assert refusal.value.reason == "stale"
+    assert snapshot(tmp_path) == before
+
+
+def test_history_appears_during_readback(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    path = prepare(tmp_path, False)
+    proposal = roster("s1")
+    review = writer.plan_reviewed_roster(tmp_path, CLASS, YEAR, proposal)
+    ledger = path.with_name("enrollment_history")
+    before = snapshot(tmp_path)
+
+    def intervene(
+        root: Path, class_id: str, year: str,
+    ) -> tuple[history.EnrollmentReview, storage.HistoryInventory]:
+        observation = history._observe(root, class_id, year)
+        if observation[0].current.student_ids == ("s1",):
+            ledger.mkdir()
+        return observation
+
+    monkeypatch.setattr(writer, "_observe", intervene)
+    with pytest.raises(history.EnrollmentCommitError) as failure:
+        writer.commit_reviewed_roster(review, tmp_path, CLASS, YEAR, proposal, confirmed=True)
+    assert failure.value.outcome == "roster_uncertain"
+    assert snapshot(tmp_path) == {**before, path: _EXPECTED["drop"], ledger: None}
+
+
+def test_reserved_class_refused_before_lookup(tmp_path: Path) -> None:
+    before = snapshot(tmp_path)
+    with pytest.raises(writer.RosterReviewError) as result:
+        writer.plan_reviewed_roster(tmp_path, "NUL", YEAR, roster("s1"))
+    assert result.value.reason == "scope"
+    assert snapshot(tmp_path) == before
+
+
+def test_unreadable_header_roundtrip(tmp_path: Path) -> None:
+    prepare(tmp_path, False)
+    before = snapshot(tmp_path)
+    proposal = create_roster(CLASS, [{
+        "student_id": "s1", "first_name": "Test", "last_name": "Student",
+        "period": "1", "\ufeffgroup": "a",
+    }], columns=("\ufeffgroup", "class_id", "student_id", "last_name", "first_name", "period"))
+    with pytest.raises(writer.RosterReviewError) as refusal:
+        writer.plan_reviewed_roster(tmp_path, CLASS, YEAR, proposal)
+    assert refusal.value.reason == "unsupported"
+    assert snapshot(tmp_path) == before

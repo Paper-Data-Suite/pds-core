@@ -10,6 +10,7 @@ import csv
 import hashlib
 import io
 import stat
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -274,6 +275,8 @@ def plan_enrollment_edit(
 
 def _commit_locked(
     review: EnrollmentMutationReview, candidate: Roster,
+    *, verify_before: Callable[[], None] | None = None,
+    verify_after: Callable[[], None] | None = None,
 ) -> EnrollmentCommitReceipt:
     baseline = review.baseline
     root = baseline.workspace_root
@@ -283,6 +286,8 @@ def _commit_locked(
     after = _candidate_state(candidate, class_id)
     if after != review.candidate:
         raise EnrollmentHistoryError("Candidate changed after review.")
+    if verify_before is not None:
+        verify_before()
     if after == baseline.current:
         return _receipt(head, "no_change")
     record = EnrollmentRecord(
@@ -293,12 +298,16 @@ def _commit_locked(
     _, path = _validated_scope(root, class_id)
     try:
         prepare_transition_locked(root, record)
+        if verify_before is not None:
+            verify_before()
         observed, prepared = _observe(root, class_id, baseline.scope.school_year)
         if (observed.current != baseline.current
                 or observed.metadata_digest != baseline.metadata_digest
                 or observed.scope != baseline.scope
                 or prepared != HistoryInventory(inventory.records, record, inventory.abandoned)):
             raise EnrollmentHistoryError("Prepared state changed before roster write.")
+        if verify_before is not None:
+            verify_before()
     except Exception as error:
         raise EnrollmentCommitError(
             "History preparation failed or is uncertain; roster writer not invoked.",
@@ -312,12 +321,16 @@ def _commit_locked(
             "roster_uncertain",
         ) from error
     try:
+        if verify_after is not None:
+            verify_after()
         observed, prepared = _observe(root, class_id, baseline.scope.school_year)
         if (observed.current != after
                 or observed.metadata_digest != baseline.metadata_digest
                 or observed.scope != baseline.scope
                 or prepared != HistoryInventory(inventory.records, record, inventory.abandoned)):
             raise EnrollmentHistoryError("Post-write state does not match live operation.")
+        if verify_after is not None:
+            verify_after()
         finalize_live_transition_locked(root, record)
         observed, finalized = _observe(root, class_id, baseline.scope.school_year)
         if (observed.current != after
