@@ -2,6 +2,19 @@
 
 For [Concord #189](https://github.com/Paper-Data-Suite/pds-concord/issues/189), [Meridian #131](https://github.com/Paper-Data-Suite/pds-meridian/issues/131) and [Suite #75](https://github.com/Paper-Data-Suite/pds-paper-data-suite/issues/75). No agreed wire format, authority grant or activation yet.
 
+## Core findings on 2026-12-23
+
+All three [reader controls](../tests/witness_issue257_closed_reader.py) passed separately on 8bca7cf, Windows AMD64, Python 3.14.1. Unknown kind and unknown capability each blocked ID and record enumeration. Exact unrelated lookup remained readable. Audit rejected the invalid source and failed rebuild preserved the prior catalog and files. Replacing one manifest byte left lookup readable but failed verification and digest audit. A catalog hit cannot establish integrity.
+
+[Routine regressions](../tests/test_issue257_compatibility.py) now include these cases and four persisted result controls. Planned, active and closed current registrations accepted existing results. Cancelled refused with no publication. These observations cannot select a lifecycle policy for evidence. Branch suite 3,940 passed, 24 platform skips. Ruff and strict mypy passed.
+
+### Implementation sequence after agreement
+
+1. Freeze positive and refusal examples with Concord and Meridian, including correction, withdrawal and authorization change between preview and use. Record separate publication and consumption lifecycle decisions in the ADR. Until approved, keep all canonical writers closed to new vocabulary.
+2. Land reader support first. Exercise exact lookup, both enumeration paths, revision chains, withdrawals, registration revision checks, audit, CLI filters, catalog rebuild and canonical versus catalog selection. Require identical selected IDs after a valid rebuild. Treat a failed rebuild as a stop even when old results remain queryable.
+3. Before use, reopen the exact canonical revision, check current withdrawal and registration state, verify manifest bytes and require native reader validation plus a current purpose-specific grant. A mismatch at any stage invalidates the preview. Test native denials independently from malformed records.
+4. Enable writes only after every reader sharing the workspace is compatible. On rollout failure stop publication, preserve evidence and use a compatible reader. No in-place downgrade or automatic catalog repair.
+
 ## Source reconciliation
 
 Core 87a30fcc0bc3498778a9e4de8fb1535e168d096b retains the [ADR](issue257_academic_evidence_adr.md) publication code. The catalog delta since #256 types the application ID check. Concord db0e6f1e7ed467e58818133780e3a358c74373b7 rejects evidence_only in academic_result_manifest_generation and declares a result contract in pds_publication. Meridian fede8ad16abc5270cdffdfe055dc35cb10ca8391 retains concord_academic_result_reader_v1 and the student subset check in publication_authorization. No change in those adapter and authorization paths since the ADR pin.
@@ -25,7 +38,7 @@ Concord creates feedback-only work in synthetic class c1. Activity a1 is evidenc
 
 ## Decisions and gates
 
-The [Concord six-group Lab receipt](https://github.com/Paper-Data-Suite/pds-synthetic-lab/blob/3f3477619533e6680a832a232a98706556fbac40/manifests/verified/concord6groups-365ea8e2b7199a9f.json) covers a Windows AMD64 fixture with 29 memberships, six two-page packets, six returned pages and no scores. It does not establish an evidence-only orientation, usable written observation, moderation, publication or consumer authorization. Request a new producer-owned derivative or fresh scenario under separate Lab admission. Never relabel the seal. Keep the small c1 scenario as logical expectations rather than a claim about that fixture's IDs.
+The [Concord six-group Lab receipt](https://github.com/Paper-Data-Suite/pds-synthetic-lab/blob/3f3477619533e6680a832a232a98706556fbac40/manifests/verified/concord6groups-365ea8e2b7199a9f.json) covers a Windows AMD64 fixture with 29 memberships, six two-page packets, six returned pages and no scores. It does not establish an evidence-only orientation, usable written observation, moderation, publication or consumer authorization. Request a new producer-owned derivative or fresh scenario using synthetic inputs. Never relabel the seal. Keep the small c1 scenario as logical expectations rather than a claim about that fixture's IDs.
 
 | Independent variation | Acceptance boundary and owner |
 |---|---|

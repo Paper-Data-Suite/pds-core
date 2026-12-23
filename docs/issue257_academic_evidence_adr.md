@@ -4,6 +4,8 @@ Base main: f81b5ed0ae3c7feb6ea84cfec64320a8eef3f626 (tree 98dde4ff65adbb6f8e89d6
 
 ## Slice A decision record — non-scored academic evidence (proposed; owner approval required)
 
+The [executed reader and lifecycle controls](issue257_joint_fixture.md) establish registry-wide listing failure on unknown vocabulary. Require reader-first deployment across shared workspaces. Keep evidence publication disabled until owner approval and the outstanding producer and consumer decisions. Existing result lifecycle behavior is a compatibility constraint only.
+
 ### Pinned authority
 Core e340f69e0514e6f277fc52311e11a059f4cc9eb6 (tree 98dde4ff65adbb6f8e89d6b14a92dce89b1c7e5d; test-only successor of D3 candidate); Concord db0e6f1e7ed467e58818133780e3a358c74373b7 (tree a3f831c170aa63420c9c2349d939e6c13f50bf0e); Meridian d7ec7b2cfeabb30f5782e37dc53c6e8f63e112fe (tree 802e872158b6b58484f6f4e5f8a105ab494a60ed). Meridian #131 is the consumer requirement, not a schema specification.
 
