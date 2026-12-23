@@ -1782,11 +1782,12 @@ def _read_catalog_application_id(path: Path) -> int:
             raise AcademicCatalogReadError(
                 f"Could not establish SQLite identity for {path}: {error}"
             ) from error
-        if row is None or isinstance(row[0], bool) or not isinstance(row[0], int):
+        application_id: object = row[0] if row is not None else None
+        if isinstance(application_id, bool) or not isinstance(application_id, int):
             raise AcademicCatalogCompatibilityError(
                 f"Could not establish academic catalog identity for {path}."
             )
-        return row[0]
+        return application_id
     finally:
         connection.close()
 

@@ -126,6 +126,9 @@ def test_workspace_reset_clears_config_without_deleting_workspace_files(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     config_path = _patch_user_paths(monkeypatch, tmp_path)
+    # Exercise default resolution only inside this test's patched fictional paths.
+    # The guarded Lab intentionally supplies an environment override to other tests.
+    monkeypatch.delenv(workspace.WORKSPACE_ROOT_ENV_VAR, raising=False)
     workspace_root = tmp_path / "workspace"
     data_file = workspace_root / "classes" / "demo.txt"
     data_file.parent.mkdir(parents=True)
