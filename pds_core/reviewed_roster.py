@@ -24,7 +24,8 @@ from pds_core.enrollment_history import (
 from pds_core.identifiers import validate_identifier
 from pds_core.roster_edits import StudentRosterChange, StudentRosterEditError, _plan
 from pds_core.roster_imports import (
-    RosterImportPreview, _canonical_roster_bytes, _validated_candidate, plan_roster_import,
+    RosterImportPreview, _canonical_roster_bytes, _load_current_state,
+    _validated_candidate, plan_roster_import,
 )
 from pds_core.rosters import Roster, RosterError, _write_roster_unlocked
 from pds_core.routes import class_roster_path
@@ -60,6 +61,24 @@ class RosterReview:
     preview: RosterImportPreview
     change: StudentRosterChange | None
     witness: _Witness
+    current: Roster
+
+    @property
+    def would_write(self) -> bool:
+        """Row deltas alone omit row and column reordering."""
+        return self.preview.current_state_token != self.preview.candidate_state_token
+
+    @property
+    def columns_changed(self) -> bool:
+        return self.current.columns != self.preview.candidate.columns
+
+    @property
+    def row_order_changed(self) -> bool:
+        """Compare the relative order of retained students, excluding adds/drops."""
+        before = [row.student_id for row in self.current.students]
+        after = [row.student_id for row in self.preview.candidate.students]
+        shared = set(before).intersection(after)
+        return [s for s in before if s in shared] != [s for s in after if s in shared]
 
 
 @dataclass(frozen=True, slots=True)
@@ -157,6 +176,9 @@ def _review(root: Path, class_id: str, year: str, proposal: _Proposal) -> Roster
     else:
         raise RosterReviewError("unsupported", "Supply a roster snapshot or a student edit.")
     candidate = _candidate_state(roster, class_id)
+    current, token = _load_current_state(root, class_id)
+    if current is None or token != baseline.current.roster_token:
+        raise RosterReviewError("stale", "Roster changed. Review again.")
     preview = plan_roster_import(root, class_id, roster)
     if preview.additions and preview.removals:
         raise RosterReviewError(
@@ -167,7 +189,7 @@ def _review(root: Path, class_id: str, year: str, proposal: _Proposal) -> Roster
             or _inspect(root, class_id) != witness
             or _observe(root, class_id, year)[0] != baseline):
         raise RosterReviewError("stale", "Class changed. Review again.")
-    return RosterReview(baseline, preview, change, witness)
+    return RosterReview(baseline, preview, change, witness, current)
 
 
 def plan_reviewed_roster(

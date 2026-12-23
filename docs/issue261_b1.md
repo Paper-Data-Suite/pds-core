@@ -8,12 +8,15 @@ Source candidate only. Require an independently qualified artifact plus `pds_cor
 from pds_core.reviewed_roster import plan_reviewed_roster, commit_reviewed_roster
 
 review = plan_reviewed_roster(root, class_id, year, proposal)
-# Show review.preview including additions, removals, changes and final order.
+# Display review.current and review.preview.candidate, including ordered columns
+# and rows. Show row_order_changed and columns_changed alongside row deltas.
 # After explicit teacher confirmation, supply the current selection and proposal.
 receipt = commit_reviewed_roster(
     review, root, class_id, year, proposal, confirmed=confirmed,
 )
 ```
+
+Use `review.would_write` for the change decision. An empty additions, removals and changes list can still mean a different row or column order. Show both orders and obtain explicit confirmation for a changed token. A tracked reorder records a checkpoint with no membership delta. The row flag compares retained IDs only. Discard previews from builds lacking these fields.
 
 Pass a validated in-memory Roster or StudentRosterChange. For a file import, the adapter owns safe source access, binding the reviewed input file and rereading it before commit. Core binds the proposed records, columns and order. A full replacement containing both additions and removals is unsupported in v1 because it may conceal an ID correction. Resolve identities explicitly before any separate action. Never split a refused request automatically. KEEP bypasses commit. Keep the frozen plan in-process and discard it on context changes. It is neither an authorization credential nor a restart token.
 
