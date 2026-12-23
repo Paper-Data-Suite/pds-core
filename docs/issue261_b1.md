@@ -2,6 +2,25 @@
 
 [Regression case list](issue261_b1r2_request.json) · [Original request retained](issue261_b1_request.json) · [Pair decisions](issue261_writer_decisions.md) · [Register](core_development_register.md)
 
+## Remaining Core release work · 2026-12-23
+
+[Core #261](https://github.com/Paper-Data-Suite/pds-core/issues/261) covers the writer boundary Core ships. The evidence below applies to the specified development revisions. A reviewed API alone cannot protect the same class from an earlier writer.
+
+| Reachable path in the candidate | Release requirement |
+|---|---|
+| Existing-class classroom import and individual edit, interactive `roster review`, reviewed Python API | Keep v1 exact confirmation, coordinated locks, tracked update or verified untracked save, and explicit refusal. Retest file binding and optional-column handling at each adapter. |
+| First enrollment, empty class setup, legacy CLI and #256 history administration | Verify exact supported scope independently. Baseline creation, rebaseline and recovery are separate actions. Trace shared menu entry from a released host as well as standalone use. An empty or inaccessible history path cannot count as verified absence for ordinary writes. |
+| Legacy `commit_roster_import` and `commit_student_roster_edit` | Both default `require_history_absent` to false in dev1. Test unmodified callers and an explicit false argument at the lock boundary. A new baseline can leave the CSV token unchanged. |
+| `write_class_roster` and path-based `write_roster` | The path writer serializes replacement but has no history check. Test canonical destinations, missing targets, aliases and unrelated export paths. Preserve non-class uses. Audit metadata-only changes that could invalidate class identity. |
+| Old installations, raw file writers, paired creation, overwrites and exports | Core cannot serialize a nonparticipant. Keep unqualified combinations outside the supported activation scope. Preserve the [route matrix](issue261_writer_adoption.md), [direct calls](issue261_a3_reconciliation.md) and [destination risks](issue261_a3_destinations.md) with current dispositions and application owners. |
+
+### Required safety outcome
+
+1. Preserve released signatures, ordinary untracked behavior and unrelated exports. For every supported Core path to a canonical roster, maintain history through a reviewed commit or refuse before mutation when history exists or cannot be excluded. Prefer a narrow check in the existing locked legacy path. Never convert an old preview into authorization for a history-aware edit. Demonstrate the relevant failure before tightening a path. If a fix changes documented legacy behavior, record the exact impact and compatibility decision before treating it as supported.
+2. Test the boundary in both directions. An old caller must not invalidate tracked history using the new Core. An upgrade must not silently enroll a class or enable unsafe history administration from an unqualified host. Exercise menu H and programmatic baseline creation as well as roster edits. Require an explicit, verified local administration context for activation. In a mixed or unknown setup, withhold activation or refuse the action. Confirmation of a roster alone cannot establish deployment safety. Keep inspection and supported recovery available.
+3. Test the same unsupported pair in metadata-first and roster-first order, an orphan on either side and concurrent creation. Refuse combined writes before either change. Never remove a competing file. A separately reviewed empty class and later first enrollment remain distinct. Reopen after interruption and report what persisted. Compare independent CSV and history expectations with readback including class reincarnation and unrelated data.
+4. Keep status exact. A source pass establishes the exercised Core behavior. [#258](https://github.com/Paper-Data-Suite/pds-core/issues/258) owns the final installed Core and released-caller tests. ScoreForm #232, Quillan #432, Suite #74 and Meridian #152 own their workflows and tests later. Suite #75 owns the managed combination. An unsafe default or a reproducible supported caller regression blocks Core. An unbuilt future adapter does not.
+
 ## Core adoption on 2026-12-23
 
 The classified witness at 878d18a failed with `CLASSIFICATION=stale_commit roster_changed=True inventory_changed=True new_entries=1`. The reviewed CSV had changed from CRLF to LF without changing the canonical token. All 71 B1-R2 cases passed separately at 23f2683. On this branch the same witness now reports `CLASSIFICATION=refused roster_changed=False inventory_changed=False new_entries=0`. All 71 passed again. Original witnesses, manifests and A4 evidence are unchanged.
