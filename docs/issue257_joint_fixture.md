@@ -25,6 +25,22 @@ Concord creates feedback-only work in synthetic class c1. Activity a1 is evidenc
 
 ## Decisions and gates
 
+The [Concord six-group Lab receipt](https://github.com/Paper-Data-Suite/pds-synthetic-lab/blob/3f3477619533e6680a832a232a98706556fbac40/manifests/verified/concord6groups-365ea8e2b7199a9f.json) covers a Windows AMD64 fixture with 29 memberships, six two-page packets, six returned pages and no scores. It does not establish an evidence-only orientation, usable written observation, moderation, publication or consumer authorization. Request a new producer-owned derivative or fresh scenario under separate Lab admission. Never relabel the seal. Keep the small c1 scenario as logical expectations rather than a claim about that fixture's IDs.
+
+| Independent variation | Acceptance boundary and owner |
+|---|---|
+| Same display name, different stable IDs | Concord #181 preserves selected author and subject through preview and receipt. Meridian denies the other identity. |
+| Two occurrences on one route, identical bytes versus new version | Concord #182 must resolve the exact occurrence and preserve alternatives. Neither timestamp nor identical content proves selection. Reopen on changed source version. |
+| Distinct observation versus correction, superseded moderation | Concord #183 supplies explicit lineage and permitted use. Never choose a latest, highest or averaged score. |
+| Interrupted producer commit before or after durable publication | Concord #180 and #184 distinguish cancellation, committed receipt and uncertain save. Preserve evidence, reopen and reconcile before retry. |
+| Registration lifecycle or teacher authorization changes after preview | Reject stale use even when manifest bytes are unchanged. Independently test planned, active, closed and cancelled. Record unresolved planned and closed policy before running those assertions. |
+| Existing reader encounters unsupported kind or capability | Both listings refuse, audit reports invalid canonical input and a failed rebuild preserves the previous catalog and all source bytes. A readable prior projection cannot override failure. |
+| Manifest changes by one byte with a still-readable canonical record | Read-only catalog and exact lookup still identify the record. Manifest verification and digest audit must fail without repairs. |
+
+The final two variations use existing intervention controls only. They neither model Concord data nor authorize a new contract. Keep authorization tests separate from producer schema validation and enrollment queries.
+
+### Joint sign-off sequence
+
 1. Concord supplies exact native observation references, export allowlist, moderation precedence, privacy and unknown attribution behavior, reader and manifest version pair, and native positive/negative setup. Confirm #188 and #180–184 readiness.
 2. Meridian supplies explicit operation and purpose identifiers, eligible role/status combinations, authorization tests and whole-assignment policy. Keep #132 grading eligibility separate.
 3. Core requires owner approval before implementing. Update both CLI choices in cli_support/parser.py (387 and 402), all audit lock classifications, series validation, registration checks in service and storage, compatibility profiles and catalog schema together. Validate before publishing or selecting. Keep existing results and intervention behavior.
