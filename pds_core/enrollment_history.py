@@ -210,12 +210,22 @@ def _receipt(
 
 
 def commit_enrollment_baseline(
-    review: EnrollmentReview, *, confirmed: bool,
+    review: EnrollmentReview, *, confirmed: bool, verified_local_admin: bool = False,
 ) -> EnrollmentCommitReceipt:
     """Establish only the explicitly reviewed current observation."""
     _require_confirmation(confirmed)
     root, path = _validated_scope(review.workspace_root, review.scope.class_id)
     with acquire_roster_write_lock(path):
+        if verified_local_admin is not True:
+            raise EnrollmentHistoryError("Verify exclusive local administration before activation.")
+        from pds_core.reviewed_roster import _inspect
+        from pds_core.school_years import get_active_school_year
+        try:
+            _inspect(root, review.scope.class_id, empty_baseline=not review.current.student_ids)
+            if get_active_school_year(root) != review.scope.school_year:
+                raise EnrollmentHistoryError("Active school year required.")
+        except OSError as error:
+            raise EnrollmentHistoryError("Cannot verify local classroom.") from error
         if _fresh(review) != HistoryInventory():
             raise EnrollmentHistoryError("Enrollment history already exists.")
         record = EnrollmentRecord(

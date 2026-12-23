@@ -94,7 +94,7 @@ def test_write_at_lock_boundary(
             # Enrollment uses its own import of the real lock. Complete and
             # release the independent write before the legacy writer enters.
             receipt = commit_enrollment_baseline(
-                plan_enrollment_baseline(root, CLASS, YEAR), confirmed=True
+                plan_enrollment_baseline(root, CLASS, YEAR), confirmed=True, verified_local_admin=True
             )
             assert receipt.outcome == "baseline_established"
             current = query_enrollment_membership(root, CLASS, YEAR, "1002")

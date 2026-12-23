@@ -1,4 +1,5 @@
 """Opt-in history transaction integration with synthetic canonical rosters."""
+from tests.external_drift import external_roster
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -34,6 +35,8 @@ def roster(*ids: str) -> Roster:
 
 
 def setup_class(root: Path, *, present: bool = True) -> None:
+    from pds_core.school_years import open_school_year
+    open_school_year(root, YEAR, opened_at=datetime(2026, 9, 1, tzinfo=timezone.utc))
     metadata = create_class_metadata(CLASS, YEAR, created_at=datetime(2026, 9, 1, tzinfo=timezone.utc))
     write_class_metadata_for_class(root, metadata, overwrite=False)
     if present:
@@ -41,7 +44,7 @@ def setup_class(root: Path, *, present: bool = True) -> None:
 
 
 def establish(root: Path) -> None:
-    commit_enrollment_baseline(plan_enrollment_baseline(root, CLASS, YEAR), confirmed=True)
+    commit_enrollment_baseline(plan_enrollment_baseline(root, CLASS, YEAR), confirmed=True, verified_local_admin=True)
 
 
 def test_opt_in_drop_readd_and_noop(tmp_path: Path) -> None:
@@ -50,7 +53,7 @@ def test_opt_in_drop_readd_and_noop(tmp_path: Path) -> None:
     assert not (tmp_path / "classes" / CLASS / "enrollment_history").exists()
     with pytest.raises(EnrollmentHistoryError):
         commit_enrollment_baseline(review, confirmed=False)
-    commit_enrollment_baseline(review, confirmed=True)
+    commit_enrollment_baseline(review, confirmed=True, verified_local_admin=True)
     change = StudentRosterChange("remove", "s2", {})
     result = commit_enrollment_edit(plan_enrollment_edit(tmp_path, CLASS, YEAR, change),
                                     change, confirmed=True)
@@ -84,7 +87,7 @@ def test_legacy_write_does_not_certify_and_blocks_opt_in(tmp_path: Path) -> None
     establish(tmp_path)
     candidate = roster("s1")
     preview = plan_enrollment_import(tmp_path, CLASS, YEAR, candidate)
-    write_class_roster(tmp_path, candidate, overwrite=True)
+    external_roster(tmp_path, candidate)
     with pytest.raises(EnrollmentHistoryError):
         commit_enrollment_import(preview, candidate, confirmed=True)
     with pytest.raises(EnrollmentHistoryError):

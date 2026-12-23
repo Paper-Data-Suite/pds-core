@@ -221,6 +221,18 @@ def write_class_metadata(
 ) -> None:
     """Atomically write class metadata as UTF-8 JSON."""
     target_path = Path(path)
+    from pds_core._roster_write_lock import (
+        acquire_roster_write_lock, guard_class_destination, RosterWriteLockError,
+    )
+    try:
+        with acquire_roster_write_lock(target_path, create_parent=True):
+            guard_class_destination(target_path)
+            _write_metadata(target_path, metadata, overwrite=overwrite)
+    except RosterWriteLockError as error:
+        raise ClassMetadataWriteError(str(error)) from error
+
+
+def _write_metadata(target_path: Path, metadata: ClassMetadata, *, overwrite: bool) -> None:
     target_dir = target_path.parent
     if target_path.exists() and not overwrite:
         raise ClassMetadataWriteError(

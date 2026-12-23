@@ -182,7 +182,7 @@ def test_tracked_reorder(root: Path, monkeypatch: pytest.MonkeyPatch, drift: str
 
     rows = [_row("0007"), _row("0008")]
     canonical = write_class_roster(root, create_roster(CLASS, rows))
-    head = commit_enrollment_baseline(plan_enrollment_baseline(root, CLASS, YEAR), confirmed=True)
+    head = commit_enrollment_baseline(plan_enrollment_baseline(root, CLASS, YEAR), confirmed=True, verified_local_admin=True)
     path = _csv(root, rows[::-1])
 
     def intervene() -> None:

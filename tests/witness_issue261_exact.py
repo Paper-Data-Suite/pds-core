@@ -32,7 +32,7 @@ def prepare(root: Path, tracked: bool) -> Path:
     write_class_metadata_for_class(root, metadata, overwrite=False)
     write_class_roster(root, roster("s1", "s2"), overwrite=False)
     if tracked:
-        commit_enrollment_baseline(plan_enrollment_baseline(root, CLASS, YEAR), confirmed=True)
+        commit_enrollment_baseline(plan_enrollment_baseline(root, CLASS, YEAR), confirmed=True, verified_local_admin=True)
     return root / "classes" / CLASS / "roster.csv"
 
 

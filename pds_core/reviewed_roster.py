@@ -150,7 +150,7 @@ def review_source(path: Path, limit: int) -> ReviewedSource:
         raise RosterReviewError("unavailable", "Cannot verify input. Review again.") from error
 
 
-def _inspect(root: Path, class_id: str) -> _Witness:
+def _inspect(root: Path, class_id: str, *, empty_baseline: bool = False) -> _Witness:
     if re.fullmatch(r"(?i:con|prn|aux|nul|com[0-9]|lpt[0-9])", class_id):
         raise RosterReviewError("scope", "Class identifier is reserved.")
     if (not root.is_absolute() or ".." in root.parts or root == root.parent
@@ -176,7 +176,7 @@ def _inspect(root: Path, class_id: str) -> _Witness:
     return _Witness(
         workspace, folder, metadata, _digest(path.parent / "class.json", 65536), history,
         _digest(root / "settings" / "school_year.json", 65536),
-        _digest(path, _MAX_ROSTER_BYTES),
+        '' if empty_baseline else _digest(path, _MAX_ROSTER_BYTES),
     )
 
 

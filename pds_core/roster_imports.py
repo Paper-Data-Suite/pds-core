@@ -247,14 +247,14 @@ def commit_roster_import(
     roster_path = class_roster_path(workspace_root, target_class_id)
     try:
         with acquire_roster_write_lock(roster_path, create_parent=True):
-            if require_history_absent:
-                try:
-                    require_history_absent_locked(workspace_root, target_class_id)
-                except EnrollmentHistoryError as error:
-                    raise RosterImportHistoryConflictError(
-                        "Cannot confirm enrollment history is absent. "
-                        "Review enrollment history in Classroom before importing."
-                    ) from error
+            # Retained keyword cannot authorize an unreviewed tracked save.
+            try:
+                require_history_absent_locked(workspace_root, target_class_id)
+            except EnrollmentHistoryError as error:
+                raise RosterImportHistoryConflictError(
+                    "Cannot confirm enrollment history is absent. "
+                    "Review enrollment history in Classroom before importing."
+                ) from error
             current_roster, current_state_token = _load_current_state(
                 workspace_root, target_class_id
             )

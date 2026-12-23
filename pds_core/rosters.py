@@ -12,7 +12,7 @@ from typing import Final, Mapping, Sequence
 
 from pds_core._roster_write_lock import (
     RosterWriteLockError,
-    acquire_roster_write_lock,
+    acquire_roster_write_lock, guard_class_destination,
 )
 
 from pds_core.identifiers import IdentifierValidationError, validate_identifier
@@ -467,6 +467,7 @@ def write_roster(
 
     try:
         with acquire_roster_write_lock(target_path):
+            guard_class_destination(target_path)
             _write_roster_unlocked(target_path, roster, overwrite=overwrite)
     except RosterWriteLockError as error:
         raise RosterWriteError(target_path, str(error)) from error

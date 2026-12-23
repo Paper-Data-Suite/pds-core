@@ -1,11 +1,11 @@
 """Reviewed recovery preserves unresolved intent without certifying its change."""
+from tests.external_drift import external_roster
 from pathlib import Path
 
 import pytest
 
 from pds_core._enrollment_history import EnrollmentHistoryError
 from pds_core._enrollment_history_storage import read_history
-from pds_core.classes import write_class_roster
 from pds_core.enrollment_history import (
     EnrollmentCommitError, commit_enrollment_import, commit_enrollment_rebaseline,
     plan_enrollment_import, plan_enrollment_recovery,
@@ -16,7 +16,7 @@ from tests.test_issue256_enrollment_transactions import CLASS, YEAR, establish, 
 def test_reviewed_rebaseline_after_legacy_change(tmp_path: Path) -> None:
     setup_class(tmp_path)
     establish(tmp_path)
-    write_class_roster(tmp_path, roster("s1"), overwrite=True)
+    external_roster(tmp_path, roster("s1"))
     review = plan_enrollment_recovery(tmp_path, CLASS, YEAR)
     with pytest.raises(EnrollmentHistoryError):
         commit_enrollment_rebaseline(review, confirmed=False)

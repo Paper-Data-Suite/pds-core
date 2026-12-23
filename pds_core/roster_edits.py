@@ -504,15 +504,15 @@ def commit_student_roster_edit(
 
     try:
         with acquire_roster_write_lock(path):
-            if require_history_absent:
-                try:
-                    require_history_absent_locked(root, class_id)
-                except EnrollmentHistoryError as error:
-                    raise StudentRosterEditConflictError(
-                        "Cannot confirm enrollment history is absent. "
-                        "Review enrollment history in Classroom before editing.",
-                        reason="history_conflict",
-                    ) from error
+            # Retained keyword cannot authorize an unreviewed tracked save.
+            try:
+                require_history_absent_locked(root, class_id)
+            except EnrollmentHistoryError as error:
+                raise StudentRosterEditConflictError(
+                    "Cannot confirm enrollment history is absent. "
+                    "Review enrollment history in Classroom before editing.",
+                    reason="history_conflict",
+                ) from error
             # Re-read under the same lock used by all canonical roster writers.
             _validated_scope(root, class_id)
             preview, candidate = _plan(

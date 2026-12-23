@@ -2,7 +2,13 @@
 
 [Regression case list](issue261_b1r2_request.json) · [Original request retained](issue261_b1_request.json) · [Pair decisions](issue261_writer_decisions.md) · [Register](core_development_register.md)
 
-## Remaining Core release work · 2026-12-23
+## Core writer protection after dev1
+
+Twelve synthetic controls failed at 4708146 before correction. Legacy imports could replace a roster with a baseline or an empty, malformed or inaccessible history path. Class, path, missing-roster and metadata writes also bypassed protection. Source review identified the analogous edit guard. Both commit methods now always check absence under lock, including when passed false. Path and class writers guard roster.csv and class.json in their destination directory under that same lock. Ordinary exports and untracked saves remain available. Tracked metadata replacement is deliberately refused. A legacy caller must stop on refusal. Core provides no paired transaction or cleanup guarantee for application-owned multi-file workflows.
+
+Only standalone Core may initiate establishment from the menu. Verify exclusive local non-synced custody, a restorable backup and absence of other writers before typing LOCAL ONLY and confirming. Programmatic establishment additionally requires verified_local_admin=True and active-year local checks. This is a caller attestation, never proof about other installations. Recovery and inspection remain separate. External replacement is simulated independently in the historical conflict tests. No persisted token or history format changes.
+
+## Earlier Core release work · 2026-12-23
 
 [Core #261](https://github.com/Paper-Data-Suite/pds-core/issues/261) covers the writer boundary Core ships. The evidence below applies to the specified development revisions. A reviewed API alone cannot protect the same class from an earlier writer.
 

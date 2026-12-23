@@ -31,7 +31,7 @@ def test_baseline_at_lock(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> No
     def competing_writer(target: Path) -> Iterator[None]:
         assert target == path
         baseline = history.plan_enrollment_baseline(tmp_path, CLASS, YEAR)
-        history.commit_enrollment_baseline(baseline, confirmed=True)
+        history.commit_enrollment_baseline(baseline, confirmed=True, verified_local_admin=True)
         intervention.update(snapshot(tmp_path))
         del intervention[tmp_path / ".school-year.write.lock"]
         with acquire_roster_write_lock(target):
@@ -88,7 +88,7 @@ def test_refusal_or_noop(tmp_path: Path, tracked: bool, case: str) -> None:
                 history.commit_enrollment_import(plan, proposal, confirmed=True)
         else:
             baseline = history.plan_enrollment_baseline(tmp_path, CLASS, YEAR)
-            history.commit_enrollment_baseline(baseline, confirmed=True)
+            history.commit_enrollment_baseline(baseline, confirmed=True, verified_local_admin=True)
     before = snapshot(tmp_path)
     if case in {"cancel", "identical"}:
         receipt = writer.commit_reviewed_roster(

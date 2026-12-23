@@ -82,13 +82,22 @@ class _HistoryFlow(_ImportFlow):
                     operation = ("cleanup" if inventory.pending_matches_finalized or inventory.pending_abandoned_by_head
                                  else "rebaseline")
                     print(f"Proposed operation: {operation}", file=self.output)
+            if operation == "establish":
+                if self.request.caller_application != "PDS Core":
+                    raise _Refusal("Establish history only in standalone Core.")
+                if self.read(
+                    "Verify local non-synced storage, exclusive Core administration, "
+                    "no older or external writers and a restorable backup. "
+                    "Type LOCAL ONLY to proceed: "
+                ).strip() != "LOCAL ONLY":
+                    raise _Back
             if self.read("C. Confirm reviewed observation or recovery  B/M/Q: ").casefold() != "c":
                 raise _Back
             with _local_year_lock(self.root):
                 if _context(self.root, self.class_id, self.year) != context:
                     raise _Refusal("Class or school year changed; review again.")
                 if operation == "establish":
-                    commit_enrollment_baseline(review, confirmed=True)
+                    commit_enrollment_baseline(review, confirmed=True, verified_local_admin=True)
                 elif operation == "cleanup":
                     cleanup_enrollment_recovery(review, confirmed=True)
                 else:

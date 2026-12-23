@@ -15,6 +15,24 @@ class RosterWriteLockConflictError(RosterWriteLockError):
     """Raised when another canonical roster writer already holds the lock."""
 
 
+def guard_class_destination(path: Path) -> None:
+    """Check the actual containing directory under its roster lock, including aliases."""
+    try:
+        name = path.name.rstrip(" .").casefold()
+        if ":" in name:
+            raise RosterWriteLockError("Alternate streams are unsupported.")
+        if name not in {"roster.csv", "class.json"} and path.exists():
+            name = path.resolve(strict=True).name.casefold()
+        if name not in {"roster.csv", "class.json"}:
+            return
+        (path.parent / "enrollment_history").lstat()
+    except FileNotFoundError:
+        return
+    except (OSError, RuntimeError) as error:
+        raise RosterWriteLockError("Cannot exclude enrollment history.") from error
+    raise RosterWriteLockError("Enrollment history requires a reviewed operation.")
+
+
 def roster_write_lock_path(roster_path: str | Path) -> Path:
     """Return the hidden lock path paired with one canonical roster path."""
     return Path(roster_path).parent / ".roster.write.lock"
