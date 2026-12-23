@@ -1,6 +1,14 @@
 # #261 B1 · exact review for an existing active class
 
-[Request and node identities](issue261_b1_request.json) · [Pair decisions](issue261_writer_decisions.md) · [Register](core_development_register.md)
+[Amended request and node identities](issue261_b1r2_request.json) · [Original request retained](issue261_b1_request.json) · [Pair decisions](issue261_writer_decisions.md) · [Register](core_development_register.md)
+
+## B1-R2 source follow-up
+
+In response to [review 7972915536](https://github.com/Paper-Data-Suite/pds-core/issues/261#issuecomment-7972915536), all twelve tracked and untracked publication cases now use literal CRLF CSV expectations independent of Core serialization. Compare current rows, proposed rows, ordered headers, saved bytes and reopened values. Require a stale refusal even if a changed edit happens to produce the same rows. The 71 candidate IDs include all 53 original IDs. Preserve the original B1 and A4 identities. No old approval transfers.
+
+The original wrapper could count an uncertain exception as refusal. Capture stdout and exceptions from the new classified node at 878d18a416e4950df352c5cf201b5ab42d51ffb0. Only refused with an unchanged snapshot passes. Preserve stale_commit, uncertain with typed outcome, unexpected returns, inventory drift and harness errors as distinct failures. Never classify an unobserved outcome by snapshot alone.
+
+Source audit found a window after preparation where canonical comparison could conceal a raw change. B1-R2 rechecks class files between locks and checks exact year, metadata and CSV bytes around tracked preparation and before finalization. A drift after preparation retains pending evidence without calling the roster writer. A mismatch after replacement leaves history unresolved and must block ordinary saves and unverified cleanup. Untracked readback rechecks absence through the final observation. These are local checkpoints, with no atomicity against nonparticipating writers. Legacy #256 callers omit the new private checks. Reserved device names and a leading BOM in the first header are refused to prevent ambiguous targets or silent header loss.
 
 Source candidate only. Require an independently qualified artifact plus `pds_core.reviewed_roster.REVIEWED_ROSTER_VERSION == 1` and the following interfaces before enabling an adapter. No current release or managed composition meets this gate.
 
