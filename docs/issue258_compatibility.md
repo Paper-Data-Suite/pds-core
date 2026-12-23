@@ -1,5 +1,11 @@
 # #258 · release review and migration draft
 
+## Local rehearsal completed on AMD64
+
+See the [current register](https://github.com/Paper-Data-Suite/pds-core/blob/8a74f87290def39357b97205b4d61828ee315e67/docs/core_development_register.md) for exact artifact identities and limits. Local source bfb0bd1309ff4eb07c42acbf075ce33e4b3e43a1 and follow-up harness 9c0583489c3bd4e9cedf6e8f1373ddd90f546ca4 remain on local-core-068-rehearsal. This audit branch carries the reusable offline comparator, artifact checks and zipapp controller. The installed-only native and caller probes and mixed tests require both feature branches and remain in the integration checkout and packaged Surface payload.
+
+For a staged release compare each wheel separately using `python -I scripts/compare_v068_consumers.py WHEEL SHA256 WHEELHOUSE NEW_RESULTS_DIR` with absolute paths. Authenticate the entire platform wheelhouse before use. Retain all seven receipts. This comparison adds a pinned genuine 0.6.7 control to the v5 fixture without changing historical rows or the approved candidate identity. Keep the rehearsal local until reviewed merges. ARM64 acceptance, integrated main and publication are outstanding. Earlier sequencing below is historical.
+
 2026-12-22. Preparation only on 258-compatibility-audit. No final release branch, version change, RC, package publication or managed approval. The version 0.6.8 is provisional.
 
 ## Sequential release decision · 2026-12-23

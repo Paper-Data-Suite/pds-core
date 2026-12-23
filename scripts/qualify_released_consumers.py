@@ -360,6 +360,9 @@ def _expected_probe(
             "module_operations": "valid" if consumer.providers.module_operations else "absent",
         },
     }
+    if version == "0.6.7" and core_digest == CONTROL_DIGEST:
+        result.update(core_sha256=core_digest, consumer_sha256=consumer_digest,
+                      enrollment="absent", reviewed_roster="absent")
     if version == V5_VERSION:
         result.update(core_sha256=core_digest, consumer_sha256=consumer_digest,
                       enrollment="available", reviewed_roster="v1_order_review")
@@ -484,6 +487,9 @@ def _qualification_result(
     }
 
 
+CONTROL_DIGEST: Final = "f2e6cc3ce38683a9eb574782a6f61369be0f237ed4d19dd3e6a3fd55596dd0dd"
+
+
 def qualify_consumer(
     consumer: ConsumerFixture,
     *,
@@ -509,7 +515,7 @@ def qualify_consumer(
         (str(candidate_wheel.resolve()), f"<candidate>/{candidate_wheel.name}"),
     )
     try:
-        if candidate_core_version == V5_VERSION:
+        if candidate_core_version == V5_VERSION or wheelhouse is not None:
             if wheelhouse is None or not consumer.release.sha256:
                 raise QualificationError("v5 requires a measured offline wheelhouse.")
             wheel = wheelhouse / consumer.release.wheel
@@ -529,7 +535,7 @@ def qualify_consumer(
         identity: ConsumerWheelIdentity = inspect_consumer_wheel(
             artifact.path,
             consumer,
-            exact_console=candidate_core_version == V5_VERSION,
+            exact_console=wheelhouse is not None or candidate_core_version == V5_VERSION,
         )
         if identity.sha256 != artifact.sha256:
             raise QualificationError(
@@ -543,6 +549,10 @@ def qualify_consumer(
         if wheelhouse is not None:
             env = {k: v for k, v in env.items() if not k.upper().startswith("PIP_")}
             env["PIP_CONFIG_FILE"] = os.devnull
+            profile = execution_root / "synthetic-profile"
+            profile.mkdir()
+            for name in ("USERPROFILE", "APPDATA", "LOCALAPPDATA", "TEMP", "TMP", "XDG_CACHE_HOME"):
+                env[name] = str(profile)
         if (sha256_file(candidate_wheel) != candidate_sha256
                 or sha256_file(artifact.path) != artifact.sha256):
             raise QualificationError("Artifact changed before installation.")
@@ -581,7 +591,7 @@ def qualify_consumer(
             cwd=execution_root,
             env=env,
             argument="--help",
-            verify_output=candidate_core_version == V5_VERSION,
+            verify_output=wheelhouse is not None or candidate_core_version == V5_VERSION,
         )
         completed.append(stage)
 
@@ -592,7 +602,7 @@ def qualify_consumer(
             cwd=execution_root,
             env=env,
             argument="--version",
-            verify_output=candidate_core_version == V5_VERSION,
+            verify_output=wheelhouse is not None or candidate_core_version == V5_VERSION,
         )
         if (sha256_file(candidate_wheel) != candidate_sha256
                 or sha256_file(artifact.path) != artifact.sha256):

@@ -146,7 +146,9 @@ def _writer_surface(module: object) -> str:
 def run_probe(args: argparse.Namespace) -> dict[str, object]:
     """Run installed public-contract checks and return path-free evidence."""
     identities: dict[str, str] = {}
-    if args.core_version == "0.6.8":
+    control = (args.core_version == "0.6.7" and args.core_sha256 ==
+               "f2e6cc3ce38683a9eb574782a6f61369be0f237ed4d19dd3e6a3fd55596dd0dd")
+    if args.core_version == "0.6.8" or control:
         _require(sys.prefix != sys.base_prefix and bool(sys.flags.isolated),
                  "Expected isolated installed interpreter.")
         site = Path(sysconfig.get_path("purelib")).resolve(strict=True)
@@ -172,7 +174,11 @@ def run_probe(args: argparse.Namespace) -> dict[str, object]:
         "installed pds_core.__version__ mismatch.",
     )
     _outside_checkout(pds_core.__file__, forbidden_root, "pds_core")
-    if identities:
+    if control:
+        for module in ("enrollment_history", "reviewed_roster"):
+            _require(importlib.util.find_spec("pds_core." + module) is None, "Unexpected control API.")
+        identities.update(enrollment="absent", reviewed_roster="absent")
+    elif identities:
         from pds_core import enrollment_history
         for operation in ("query_enrollment_membership", "plan_enrollment_import",
                           "commit_enrollment_import", "plan_enrollment_edit",
