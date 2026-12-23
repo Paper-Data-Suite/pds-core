@@ -1,5 +1,27 @@
 # Core development and independent review register
 
+## Integration prerelease · 2026-12-23
+
+[0.6.8.dev1 and installation instructions](https://github.com/Paper-Data-Suite/pds-core/releases/tag/v0.6.8.dev1) · [wheel](https://github.com/Paper-Data-Suite/pds-core/releases/download/v0.6.8.dev1/pds_core-0.6.8.dev1-py3-none-any.whl) · [SHA256SUMS](https://github.com/Paper-Data-Suite/pds-core/releases/download/v0.6.8.dev1/SHA256SUMS)
+
+- Source `68c8e9630f7d58559fa300b3eab706199c81f323` on #261 adds only version metadata and corresponding test expectations to c08aa3d430f00a965b02833aac3548da9fd23e96. Published tag verified. Downloaded wheel SHA-256 `5e04ddac533467fdf29d65b94884750b42592ebef9eb39b1e1c49d823c5c957d`. Both assets matched the local build.
+- Windows AMD64 Python 3.14.1. Clean git archive wheel build, strict Twine, Ruff, mypy (412 files) and whitespace checks passed. Source pytest 4,028 passed, 23 symlink skips and one junction timestamp skip. Isolated offline install passed pip check, metadata, both entry point loads, CLI help, tracked and untracked saves, membership and raw drift refusal.
+- [#256 membership](enrollment_history_contract.md) and [#261 review v1](issue261_b1.md) are available for synthetic development. No new #257 publication vocabulary. Preserve exclusive administration, refuse stale or unsupported writes and retain uncertain state. No downstream activation or operational pin changes. Stable remains 0.6.7. Final version depends on accepted scope.
+- Explicit prerelease selection satisfies all seven inspected pyproject ranges. Each module owns older-version, installed API and regression checks. Results remain open. Final integrated #258 qualification on AMD64 and ARM64 precedes separate Suite composition acceptance.
+- **No Lab changes required** at [6138683](https://github.com/Paper-Data-Suite/pds-synthetic-lab/tree/613868374ab0ef85cb953ca837255526a31b8835). All 37 imported Core symbols in generator scripts resolved against the installed wheel. No blocking dependency declaration or change to generated roster, routing, standards, calendar or publication formats found. Existing fixtures need no migration. This was a source and dependency check only.
+
+### Downstream development checks
+
+- [scoreform #232](https://github.com/Paper-Data-Suite/pds-scoreform/issues/232)
+- [quillan #432](https://github.com/Paper-Data-Suite/pds-quillan/issues/432) · [quillan #426](https://github.com/Paper-Data-Suite/pds-quillan/issues/426)
+- [concord #189](https://github.com/Paper-Data-Suite/pds-concord/issues/189) · [concord #159](https://github.com/Paper-Data-Suite/pds-concord/issues/159) · [concord #160](https://github.com/Paper-Data-Suite/pds-concord/issues/160)
+- [meridian #152](https://github.com/Paper-Data-Suite/pds-meridian/issues/152) · [meridian #131](https://github.com/Paper-Data-Suite/pds-meridian/issues/131)
+- [paper-data-suite #74](https://github.com/Paper-Data-Suite/pds-paper-data-suite/issues/74) · [paper-data-suite #75](https://github.com/Paper-Data-Suite/pds-paper-data-suite/issues/75)
+- [vitrine #120](https://github.com/Paper-Data-Suite/pds-vitrine/issues/120) · [vitrine #119](https://github.com/Paper-Data-Suite/pds-vitrine/issues/119)
+- [portia #68](https://github.com/Paper-Data-Suite/pds-portia/issues/68) · [portia #69](https://github.com/Paper-Data-Suite/pds-portia/issues/69)
+
+## Source review history
+
 Updated 2026-12-23. Fetched origin and fast-forwarded #261 and #258. #257 was current. Main remains 87a30fcc0bc3498778a9e4de8fb1535e168d096b. Development results only. No integration, release qualification or activation.
 
 Core owns its tests, reruns, results and release checks. Synthetic Laboratory provides tools to generate fictional data. Request fixture changes only when a new data contract requires them. No Lab approval, one-use batch or device pair is required for routine tests. Use isolated temporary workspaces, profiles and caches outside synced storage. Never access a real school workspace, production data or backups. The old Lab requests are withdrawn. Their manifests remain as historical lists of test cases.
