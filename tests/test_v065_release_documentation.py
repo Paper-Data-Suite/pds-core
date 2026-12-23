@@ -11,8 +11,8 @@ ROOT = Path(__file__).resolve().parents[1]
 def test_v065_historical_files_and_active_version_have_no_sibling_dependencies() -> None:
     project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
     runtime = (ROOT / "pds_core/__init__.py").read_text(encoding="utf-8")
-    assert project["project"]["version"] == "0.6.7"
-    assert '__version__ = "0.6.7"' in runtime
+    assert project["project"]["version"] == "0.6.8.dev1"
+    assert '__version__ = "0.6.8.dev1"' in runtime
     assert project["project"]["dependencies"] == []
 
 
