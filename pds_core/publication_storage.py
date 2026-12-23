@@ -129,7 +129,12 @@ def resolve_publication_manifest_path(
             f"Could not safely resolve publication manifest {candidate}: {error}"
         ) from error
     if record.publication_kind == "academic_evidence_set":
-        if resolved != resolved_root.joinpath(*record.manifest_path.split("/")) or resolved.stat().st_nlink != 1:
+        try:
+            indirect = resolved != resolved_root.joinpath(*record.manifest_path.split("/"))
+            linked = resolved.stat().st_nlink != 1
+        except OSError as error:
+            raise PublicationManifestIntegrityError("Evidence path unavailable.") from error
+        if indirect or linked:
             raise PublicationManifestIntegrityError("Indirect evidence manifest.")
     expected_work_root = module_work_dir(resolved_root, record.work)
     if resolved_work_root != expected_work_root:
