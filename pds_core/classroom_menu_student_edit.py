@@ -33,10 +33,9 @@ from pds_core.roster_edits import (
     plan_student_roster_edit,
 )
 from pds_core.roster_imports import _load_current_state
-from pds_core.enrollment_history import (
-    EnrollmentCommitError,
-    commit_enrollment_edit,
-    plan_enrollment_edit,
+from pds_core.enrollment_history import EnrollmentCommitError
+from pds_core.reviewed_roster import (
+    RosterReviewError, commit_reviewed_roster, plan_reviewed_roster,
 )
 from pds_core._enrollment_history_storage import history_path_present
 from pds_core.rosters import ROSTER_REQUIRED_COLUMNS, RosterError, student_lookup
@@ -135,13 +134,15 @@ class _StudentFlow(_ImportFlow):
                 raise _Refusal(
                     "Class, year or roster changed during entry; review again."
                 )
-            history_review = None
-            if history_path_present(self.root, self.class_id):
-                assert self.year is not None
-                history_review = plan_enrollment_edit(self.root, self.class_id, self.year, change)
-                if (history_review.baseline.current.roster_token != preview.current_state_token
-                        or history_review.candidate.roster_token != preview.candidate_state_token):
-                    raise _Refusal("Enrollment history changed during review.")
+            assert self.year is not None
+            review = None
+            if roster is not None:
+                review = plan_reviewed_roster(self.root, self.class_id, self.year, change)
+                if (review.preview.current_state_token != preview.current_state_token
+                        or review.preview.candidate_state_token != preview.candidate_state_token):
+                    raise _Refusal("Enrollment changed during review.")
+            elif history_path_present(self.root, self.class_id):
+                raise _Refusal("Missing roster with history. Inspect before continuing.")
             before = (
                 "(none)"
                 if preview.current_record is None
@@ -179,7 +180,7 @@ class _StudentFlow(_ImportFlow):
                 "Only this canonical enrollment changes. Historical producer work is preserved.",
                 file=self.output,
             )
-            if history_review is not None:
+            if review is not None and review.baseline.history_head is not None:
                 print("Verified enrollment history will be updated with this roster.", file=self.output)
             print("PREVIEW ONLY — no write occurred.", file=self.output)
             if (
@@ -189,15 +190,15 @@ class _StudentFlow(_ImportFlow):
                 != "c"
             ):
                 raise _Back
-            with _local_year_lock(self.root):
-                if _context(self.root, self.class_id, self.year) != baseline:
-                    raise _Refusal("Class or year changed; review again.")
-                if history_path_present(self.root, self.class_id) != (history_review is not None):
-                    raise _Refusal("Enrollment history changed during review.")
-                if history_review is not None:
-                    history_result = commit_enrollment_edit(history_review, change, confirmed=True)
-                    no_change = history_result.outcome == "no_change"
-                else:
+            if review is not None:
+                receipt = commit_reviewed_roster(
+                    review, self.root, self.class_id, self.year, change, confirmed=True,
+                )
+                no_change = receipt.outcome == "no_change"
+            else:
+                with _local_year_lock(self.root):
+                    if _context(self.root, self.class_id, self.year) != baseline:
+                        raise _Refusal("Class or year changed; review again.")
                     result = commit_student_roster_edit(
                         self.root, self.class_id, change,
                         expected_current_state_token=preview.current_state_token,
@@ -250,7 +251,7 @@ class _StudentFlow(_ImportFlow):
                     "Enrollment change refused; inspect current roster and review again.",
                     file=self.errors,
                 )
-        except _Refusal as error:
+        except (_Refusal, RosterReviewError) as error:
             _outcome_notice(str(error), file=self.errors)
         except (
             RosterError,

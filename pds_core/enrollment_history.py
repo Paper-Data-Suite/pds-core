@@ -77,6 +77,7 @@ class EnrollmentReview:
     history_head: str | None
     pending_digest: str | None
     abandoned_digests: tuple[str, ...] = ()
+    roster_digest: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -131,6 +132,20 @@ def _bounded_roster_state(root: Path, class_id: str) -> MembershipState:
     return _membership(roster, token)
 
 
+def _raw_digest(path: Path) -> str | None:
+    """Bind review to disk bytes without changing persisted membership tokens."""
+    try:
+        with path.open("rb") as stream:
+            data = stream.read(_MAX_ROSTER_BYTES + 1)
+    except FileNotFoundError:
+        return None
+    except OSError as error:
+        raise EnrollmentHistoryError("Cannot verify roster bytes.") from error
+    if len(data) > _MAX_ROSTER_BYTES:
+        raise EnrollmentHistoryError("Roster exceeds observation size bound.")
+    return hashlib.sha256(data).hexdigest()
+
+
 def _observe(
     workspace_root: str | Path, class_id: str, school_year: str,
 ) -> tuple[EnrollmentReview, HistoryInventory]:
@@ -142,11 +157,13 @@ def _observe(
         raise EnrollmentHistoryError("Class metadata does not match requested year.")
     scope = EnrollmentScope(class_id, school_year, metadata.created_at)
     current = _bounded_roster_state(root, class_id)
+    digest = _raw_digest(_path)
     inventory = read_history(root, scope)
     _validated_scope(root, class_id)
     current_again = _bounded_roster_state(root, class_id)
     if (_metadata_digest(metadata_path) != before
             or current_again != current
+            or _raw_digest(_path) != digest
             or read_history(root, scope) != inventory):
         raise EnrollmentHistoryError("Class state changed during observation.")
     return EnrollmentReview(
@@ -154,6 +171,7 @@ def _observe(
         None if inventory.head is None else record_digest(inventory.head),
         None if inventory.pending is None else record_digest(inventory.pending),
         tuple(record_digest(record) for record in inventory.abandoned),
+        digest,
     ), inventory
 
 
@@ -296,6 +314,13 @@ def _commit_locked(
         record_digest(head), baseline.current, after,
     )
     _, path = _validated_scope(root, class_id)
+    expected = hashlib.sha256(_canonical_roster_bytes(candidate)).hexdigest()
+
+    def check_bytes(digest: str | None) -> None:
+        if _raw_digest(path) != digest:
+            raise EnrollmentHistoryError("Roster bytes changed during publication.")
+
+    check_bytes(baseline.roster_digest)
     try:
         prepare_transition_locked(root, record)
         if verify_before is not None:
@@ -306,6 +331,7 @@ def _commit_locked(
                 or observed.scope != baseline.scope
                 or prepared != HistoryInventory(inventory.records, record, inventory.abandoned)):
             raise EnrollmentHistoryError("Prepared state changed before roster write.")
+        check_bytes(baseline.roster_digest)
         if verify_before is not None:
             verify_before()
     except Exception as error:
@@ -329,6 +355,7 @@ def _commit_locked(
                 or observed.scope != baseline.scope
                 or prepared != HistoryInventory(inventory.records, record, inventory.abandoned)):
             raise EnrollmentHistoryError("Post-write state does not match live operation.")
+        check_bytes(expected)
         if verify_after is not None:
             verify_after()
         finalize_live_transition_locked(root, record)
@@ -338,6 +365,7 @@ def _commit_locked(
                 or observed.scope != baseline.scope
                 or finalized != HistoryInventory((*inventory.records, record), abandoned=inventory.abandoned)):
             raise EnrollmentHistoryError("Finalized state changed during verification.")
+        check_bytes(expected)
     except Exception as error:
         raise EnrollmentCommitError(
             "Roster writer returned successfully; history finalization uncertain. Inspect before retry.",

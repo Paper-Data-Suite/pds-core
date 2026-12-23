@@ -125,6 +125,31 @@ def _digest(path: Path, limit: int) -> str:
     return hashlib.sha256(raw).hexdigest()
 
 
+@dataclass(frozen=True, slots=True)
+class ReviewedSource:
+    path: Path
+    limit: int
+    identity: _Identity
+    digest: str
+
+    def verify(self) -> None:
+        if review_source(self.path, self.limit) != self:
+            raise RosterReviewError("stale", "Candidate changed; review again.")
+
+
+def review_source(path: Path, limit: int) -> ReviewedSource:
+    """Check the original path before opening a bounded external input."""
+    if (not path.is_absolute() or ".." in path.parts
+            or path.drive.startswith("\\\\") or ":" in str(path)[len(path.drive):]):
+        raise RosterReviewError("custody", "Select an absolute local input file.")
+    try:
+        for parent in reversed(path.parents):
+            _identity(parent, directory=True)
+        return ReviewedSource(path, limit, _identity(path), _digest(path, limit))
+    except OSError as error:
+        raise RosterReviewError("unavailable", "Cannot verify input. Review again.") from error
+
+
 def _inspect(root: Path, class_id: str) -> _Witness:
     if re.fullmatch(r"(?i:con|prn|aux|nul|com[0-9]|lpt[0-9])", class_id):
         raise RosterReviewError("scope", "Class identifier is reserved.")
@@ -217,7 +242,7 @@ def plan_reviewed_roster(
         ) from error
 
 
-def _publish(review: RosterReview, path: Path) -> RosterReceipt:
+def _publish(review: RosterReview, path: Path, source: ReviewedSource | None) -> RosterReceipt:
     baseline = review.baseline
     root, scope = baseline.workspace_root, baseline.scope
     roster = review.preview.candidate
@@ -225,6 +250,8 @@ def _publish(review: RosterReview, path: Path) -> RosterReceipt:
     expected = hashlib.sha256(_canonical_roster_bytes(roster)).hexdigest()
 
     def verify_before() -> None:
+        if source is not None:
+            source.verify()
         if _inspect(root, scope.class_id) != review.witness:
             raise RosterReviewError("stale", "Class files changed. Review again.")
 
@@ -256,7 +283,7 @@ def _publish(review: RosterReview, path: Path) -> RosterReceipt:
         _write_roster_unlocked(path, roster, overwrite=True)
         verify_after()
         current, _ = _observe(root, scope.class_id, scope.school_year)
-        if current != replace(baseline, current=after):
+        if current != replace(baseline, current=after, roster_digest=expected):
             raise EnrollmentHistoryError("Unexpected roster publication.")
         verify_after()
     except Exception as error:
@@ -268,7 +295,7 @@ def _publish(review: RosterReview, path: Path) -> RosterReceipt:
 
 def commit_reviewed_roster(
     review: RosterReview, workspace_root: str | Path, class_id: str, school_year: str,
-    proposal: _Proposal, *, confirmed: bool,
+    proposal: _Proposal, *, confirmed: bool, source: ReviewedSource | None = None,
 ) -> RosterReceipt:
     """Confirm the original target and proposal under year then roster coordination."""
     baseline = review.baseline
@@ -289,7 +316,7 @@ def commit_reviewed_roster(
                 fresh = _review(root, class_id, school_year, proposal)
                 if fresh != review:
                     raise RosterReviewError("stale", "Class or proposal changed. Review again.")
-                return _publish(fresh, path)
+                return _publish(fresh, path, source)
     except (EnrollmentCommitError, RosterReviewError):
         raise
     except (SchoolYearCommitError, RosterWriteLockError, ClassroomAdministrationPreviewError) as error:

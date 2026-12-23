@@ -64,6 +64,10 @@ def _run(
     # Only these guarded commands handle workspace resolution in their
     # own bounded, structured-error paths. Preference commands are user-
     # scoped; year commands use normal explicit/env/saved/default precedence.
+    if getattr(args, "roster_command", None) == "review":
+        # Validate the original path before any resolution or preference lookup.
+        return handler(args, StandardsLibrary(standards=(), profiles=()), stdout, stderr)
+
     if args.command == "workspace" and getattr(args, "workspace_command", None) in {
         "menu",
         "preference-preview",
