@@ -1,5 +1,21 @@
 # Core development and independent review register
 
+## 0.6.8 local integration rehearsal · 2026-12-23
+
+Local branch `local-core-068-rehearsal` built clean archive `bfb0bd1309ff4eb07c42acbf075ce33e4b3e43a1`, tree `a20729a5de7c23e2fed65d374519ba0ac62d3683`. The archive combines #261 e1ea418, #257 4597d4e and #258 3ca56fc with candidate version declarations, release verification, earlier refusal of unverified administration, explicit alias resolution and bounded manifest errors. Follow-up tooling 9c05834 adds installed probes only. No main merge, release tag, hosted CI or deployment. Stable remains 0.6.7. The following evidence belongs to these exact local bytes.
+
+| File under dist/rehearsal-bfb0bd1 | SHA-256 |
+|---|---|
+| pds_core-0.6.8-py3-none-any.whl | `0fdf31acfac9e7942d4f87e0dc39bb0a7573e568169b7fff9bea0ff8731e86c3` |
+| pds_core-0.6.8.tar.gz | `f1fd5cd93cadac04976636e973621cf10b2d3c45cfe5f394eaa5f42dabe12eee` |
+| Core068-Surface.pyz | `e49a5639a0747ae6ba3db1d30c8d9645c02a051f1f7e316d5fe56679acf87214` |
+
+- Native Windows AMD64 CPython 3.14.1. Source pytest 4,111 passed, 24 skipped. Supplemental Debian 3.13 filesystem selection 31 passed and one Windows-only skip. Real Windows junction creation, redirect refusal, fresh retention and simulated expiry with target preservation passed. These checks do not claim Windows symlink privileges. Ruff, strict mypy, whitespace, clean archive build with --no-isolation using the development backend, strict Twine, contents and both fresh installations passed.
+- Installed #261, #256 and #257 probes 138 passed plus three additional boundary checks. Reopened tracked and untracked writes, explicit activation, raw drift, interruption, separate restore, authorization boundary and registration race. Legacy catalog rebuilds read both ways. Genuine 0.6.7 refused schema 2, both canonical listings and mixed rebuild with previous catalog preserved. No private producer or consumer permission is inferred.
+- Verified GitHub assets and both offline matrices, 7/7 per Core version. ScoreForm 0.13.0, Quillan 0.10.6, Concord 0.3.4, Meridian 0.4.3, Portia 0.2.0, Vitrine 0.4.0 and Suite 0.2.0. Installed identity, pip check, providers and help/version verified. Released Quillan and ScoreForm wrote untracked rosters and refused tracked overwrites. Suite recognized ScoreForm under 0.6.7 and rejected 0.6.8 as pinned. No managed override. V5 offline controls 45 passed.
+- Pending native ARM64. Transfer only the verified pyz to a local non-synced directory on Surface. Use native standard CPython 3.14 with `py -3.14 -I .\Core068-Surface.pyz` after checking SHA-256. Return report.json and summary.txt from the printed temporary result directory, plus the failed step log if needed. The launcher refuses emulation, verifies bundled inputs, uses disposable environments and retains diagnostics.
+- Review and approval precede feature merges and stable publication. Reconcile final source, version checks and packaging workflows before tagging. Requalify changed bytes. No future module release or Suite composition required for Core. Live evidence remains off, shared administration requires separately verified deployment. Earlier work orders and prerelease statements below are historical.
+
 ## Core work order · 2026-12-23
 
 **Goal.** Finish Core as a standalone package with safe defaults and compatibility against currently released consumers. Downstream app features and their activation remain independently tracked. The [#261](https://github.com/Paper-Data-Suite/pds-core/issues/261), [#257](https://github.com/Paper-Data-Suite/pds-core/issues/257) and [#258](https://github.com/Paper-Data-Suite/pds-core/issues/258) issue checklists govern completion. Earlier sequencing, Lab admission requests and draft release gates are historical.

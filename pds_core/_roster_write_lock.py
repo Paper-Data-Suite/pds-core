@@ -21,8 +21,11 @@ def guard_class_destination(path: Path) -> None:
         name = path.name.rstrip(" .").casefold()
         if ":" in name:
             raise RosterWriteLockError("Alternate streams are unsupported.")
-        if name not in {"roster.csv", "class.json"} and path.exists():
-            name = path.resolve(strict=True).name.casefold()
+        if name not in {"roster.csv", "class.json"}:
+            try:
+                name = path.resolve(strict=True).name.casefold()
+            except FileNotFoundError:
+                return
         if name not in {"roster.csv", "class.json"}:
             return
         (path.parent / "enrollment_history").lstat()

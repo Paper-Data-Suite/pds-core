@@ -215,9 +215,9 @@ def commit_enrollment_baseline(
     """Establish only the explicitly reviewed current observation."""
     _require_confirmation(confirmed)
     root, path = _validated_scope(review.workspace_root, review.scope.class_id)
+    if verified_local_admin is not True:
+        raise EnrollmentHistoryError("Verify exclusive local administration before activation.")
     with acquire_roster_write_lock(path):
-        if verified_local_admin is not True:
-            raise EnrollmentHistoryError("Verify exclusive local administration before activation.")
         from pds_core.reviewed_roster import _inspect
         from pds_core.school_years import get_active_school_year
         try:
