@@ -2,6 +2,12 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+from pds_core.academic_work_registrations import AcademicWorkRegistration
+from pds_core.publication_compatibility import (
+    PublicationProducerProfile, evaluate_publication_compatibility, matches_evidence_registration,
+)
+from pds_core.registry_paths import academic_work_registration_dir
 import hashlib
 import hmac
 import json
@@ -15,6 +21,7 @@ from pds_core.academic_work_registration_storage import (
     AcademicWorkRegistrationStorageError,
     load_academic_work_registration_revision,
     load_current_academic_work_registration,
+    list_academic_work_registration_revisions,
 )
 from pds_core.identifiers import IdentifierValidationError, validate_identifier
 from pds_core.publication_records import (
@@ -121,6 +128,9 @@ def resolve_publication_manifest_path(
         raise PublicationManifestIntegrityError(
             f"Could not safely resolve publication manifest {candidate}: {error}"
         ) from error
+    if record.publication_kind == "academic_evidence_set":
+        if resolved != resolved_root.joinpath(*record.manifest_path.split("/")) or resolved.stat().st_nlink != 1:
+            raise PublicationManifestIntegrityError("Indirect evidence manifest.")
     expected_work_root = module_work_dir(resolved_root, record.work)
     if resolved_work_root != expected_work_root:
         raise PublicationManifestIntegrityError(
@@ -349,9 +359,66 @@ def get_current_publication_record(
     return None
 
 
+def verify_current_evidence(
+    workspace_root: str | Path, publication: PublicationRecord,
+    profile: PublicationProducerProfile, *, reviewed: AcademicWorkRegistration | None = None,
+) -> AcademicWorkRegistration:
+    """Reopen canonical facts. This grants neither private access nor permission."""
+    record = _publication(publication)
+    revision = record.academic_work_registration_revision
+    if record.publication_kind != "academic_evidence_set" or revision is None:
+        raise PublicationConflictError("An evidence publication is required.")
+    work = record.work
+    anchor = load_academic_work_registration_revision(workspace_root, work, revision)
+    if not evaluate_publication_compatibility(record, profile, anchor).compatible:
+        raise PublicationIntegrityError("Incompatible evidence contract.")
+    current = load_current_academic_work_registration(workspace_root, work)
+    if current is None or current.registration_revision < revision:
+        raise PublicationConflictError("Missing or inconsistent registration.")
+    if reviewed is not None and reviewed != current:
+        raise PublicationConflictError("Registration changed since review.")
+    previous = anchor
+    for number in range(revision + 1, current.registration_revision + 1):
+        item = load_academic_work_registration_revision(workspace_root, work, number)
+        if (item.lifecycle != "closed" or item.updated_at < previous.updated_at
+                or item != replace(anchor, registration_revision=number,
+                                   lifecycle="closed", updated_at=item.updated_at)):
+            raise PublicationConflictError("Registration continuity lost.")
+        previous = item
+    if previous != current or list_academic_work_registration_revisions(workspace_root, work)[-1:] != (current.registration_revision,):
+        raise PublicationIntegrityError("Inconsistent registration.")
+    verify_publication_manifest(workspace_root, record)
+    if (get_current_publication_record(workspace_root, work, record.publication_kind,
+                                       record.record_set_id) != record
+            or load_current_academic_work_registration(workspace_root, work) != current):
+        raise PublicationConflictError("Selection changed or withdrawn.")
+    return current
+
+
 def write_publication_record(
-    workspace_root: str | Path, publication: PublicationRecord
+    workspace_root: str | Path, publication: PublicationRecord, *,
+    evidence_activation: PublicationProducerProfile | None = None,
 ) -> Path:
+    """Only explicit, deployment-verified producer opt-in can create evidence."""
+    record = _publication(publication)
+    if record.publication_kind != "academic_evidence_set":
+        return _write_record(workspace_root, record)
+    if evidence_activation is None:
+        raise PublicationConflictError("Academic evidence publication is disabled.")
+    _validate_registration_relationship(workspace_root, record)
+    lock = academic_work_registration_dir(workspace_root, record.work) / ".write.lock"
+    _acquire_lock(lock)
+    try:
+        _validate_registration_relationship(workspace_root, record)
+        anchor = load_current_academic_work_registration(workspace_root, record.work)
+        if not evaluate_publication_compatibility(record, evidence_activation, anchor).compatible:
+            raise PublicationIntegrityError("Unsupported evidence profile.")
+        return _write_record(workspace_root, record)
+    finally:
+        _remove_file(lock)
+
+
+def _write_record(workspace_root: str | Path, publication: PublicationRecord) -> Path:
     """Exclusively create one strict, non-idempotent Publication Record."""
     record = _publication(publication)
     verify_publication_manifest(workspace_root, record)
@@ -410,6 +477,9 @@ def write_publication_record(
                 validate_publication_supersession(head, record)
             except PublicationRecordValidationError as error:
                 raise PublicationConflictError(str(error)) from error
+        if record.publication_kind == "academic_evidence_set":
+            _validate_registration_relationship(workspace_root, record)
+            verify_publication_manifest(workspace_root, record)
         _write_exclusively(target, content, "Publication Record")
         candidate_created = True
         try:
@@ -489,7 +559,7 @@ def write_publication_withdrawal(
 def _validate_registration_relationship(
     workspace_root: str | Path, publication: PublicationRecord
 ) -> None:
-    if publication.publication_kind != "academic_result_set":
+    if publication.publication_kind == "intervention_record_set":
         return
     revision = publication.academic_work_registration_revision
     assert revision is not None
@@ -524,6 +594,10 @@ def _validate_registration_relationship(
         raise PublicationIntegrityError(
             "Referenced Academic Work Registration has the wrong work identity."
         )
+    if (publication.publication_kind == "academic_evidence_set"
+            and (not matches_evidence_registration(publication, exact)
+                 or list_academic_work_registration_revisions(workspace_root, publication.work)[-1:] != (revision,))):
+        raise PublicationConflictError("Evidence requires exact active source registration.")
     if exact.lifecycle == "cancelled":
         raise PublicationConflictError(
             "A cancelled Academic Work Registration cannot be published."

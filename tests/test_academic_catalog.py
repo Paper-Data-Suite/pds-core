@@ -1393,7 +1393,7 @@ def test_complete_publication_projection_state_capability_and_pagination_matrix(
         )
         for capability in row.capabilities
     }
-    assert capabilities == PUBLICATION_CAPABILITIES
+    assert capabilities == PUBLICATION_CAPABILITIES - {"academic_observations"}
     intervention_row = next(
         row
         for row in query_publication_catalog(

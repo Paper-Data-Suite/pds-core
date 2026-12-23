@@ -411,7 +411,7 @@ def _lock_identity(lock_id: str) -> tuple[str, str]:
         return "registration", f"registry/work/{work.class_id}/{work.module_id}/{work.work_id}/.write.lock"
     if lock_id.startswith("publication:"):
         parts = lock_id[12:].split("/")
-        if len(parts) != 5 or parts[3] not in {"academic_result_set", "intervention_record_set"}:
+        if len(parts) != 5 or parts[3] not in {"academic_result_set", "intervention_record_set", "academic_evidence_set"}:
             raise RegistryAuditValidationError("publication lock ID is invalid.")
         try:
             work = ModuleWorkRef(parts[1], parts[0], parts[2])
@@ -619,7 +619,7 @@ def _publication_finding_identity(
         if (
             module_id != module_id.lower()
             or publication_kind
-            not in {"academic_result_set", "intervention_record_set"}
+            not in {"academic_result_set", "intervention_record_set", "academic_evidence_set"}
         ):
             return ()
         try:
@@ -1064,7 +1064,7 @@ def _scan_publications(root: Path, state: _State, options: RegistryAuditOptions)
         for registration in state.registrations
     }
     for record in state.publications:
-        if record.publication_kind != "academic_result_set":
+        if record.publication_kind == "intervention_record_set":
             continue
         revision = record.academic_work_registration_revision
         path = (
@@ -1078,6 +1078,17 @@ def _scan_publications(root: Path, state: _State, options: RegistryAuditOptions)
             _add(state, "error", "publications", "publications.registration_missing", "Academic publication does not identify its required registration revision.", root, path, repair="manual_canonical_review")
             continue
         relationship_identity = (record.work, revision)
+        if record.publication_kind == "academic_evidence_set":
+            from pds_core.publication_compatibility import matches_evidence_registration
+            try:
+                anchor = load_academic_work_registration_revision(root, record.work, revision)
+                if not matches_evidence_registration(record, anchor):
+                    raise ValueError("Invalid evidence lineage.")
+            except Exception:
+                _add(state, "error", "publications", "publications.registration_missing",
+                     "Evidence lacks a valid active registration anchor.", root, path,
+                     repair="manual_canonical_review")
+                continue
         if relationship_identity in observed_relationships:
             continue
         try:
@@ -1591,7 +1602,7 @@ def _scan_publication_locks(root: Path, state: _State) -> None:
                     continue
                 try:
                     if name == "publication_kind":
-                        if entry.name not in {"academic_result_set", "intervention_record_set"}:
+                        if entry.name not in {"academic_result_set", "intervention_record_set", "academic_evidence_set"}:
                             raise ValueError
                     else:
                         validate_identifier(entry.name, name)
@@ -1941,7 +1952,7 @@ def _lock_path(root: Path, lock_id: str) -> tuple[str, Path]:
         return "registration", academic_work_registration_dir(root, work) / ".write.lock"
     if lock_id.startswith("publication:"):
         parts = lock_id[12:].split("/")
-        if len(parts) != 5 or parts[3] not in {"academic_result_set", "intervention_record_set"}:
+        if len(parts) != 5 or parts[3] not in {"academic_result_set", "intervention_record_set", "academic_evidence_set"}:
             raise RegistryAuditValidationError("publication lock ID is invalid.")
         for name, value in zip(("class_id", "module_id", "work_id", "kind", "record_set_id"), parts):
             validate_identifier(value, name)

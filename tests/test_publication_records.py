@@ -1,6 +1,7 @@
 from dataclasses import FrozenInstanceError, replace
 from datetime import datetime, timedelta, timezone
 import json
+from pathlib import Path
 from typing import Any, cast
 
 import pytest
@@ -117,7 +118,11 @@ def test_nested_reference_validation(change: dict[str, object]) -> None:
 
 
 @pytest.mark.parametrize("kind", sorted(PUBLICATION_KINDS))
-def test_all_publication_kinds(kind: str) -> None:
+def test_all_publication_kinds(kind: str, tmp_path: Path) -> None:
+    if kind == "academic_evidence_set":
+        from tests.test_issue257_evidence import setup
+        assert setup(tmp_path)[1].publication_kind == kind
+        return
     value = publication()
     if kind == "intervention_record_set":
         value = replace(
@@ -128,7 +133,11 @@ def test_all_publication_kinds(kind: str) -> None:
 
 
 @pytest.mark.parametrize("capability", sorted(PUBLICATION_CAPABILITIES))
-def test_every_capability_and_kind_compatibility(capability: str) -> None:
+def test_every_capability_and_kind_compatibility(capability: str, tmp_path: Path) -> None:
+    if capability == "academic_observations":
+        from tests.test_issue257_evidence import setup
+        assert setup(tmp_path)[1].capabilities == (capability,)
+        return
     value = publication()
     if capability.startswith("intervention_"):
         value = replace(

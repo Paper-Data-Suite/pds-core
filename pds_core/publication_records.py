@@ -29,9 +29,10 @@ PUBLICATION_WITHDRAWAL_SCHEMA_VERSION: Final[str] = "1"
 PUBLICATION_WITHDRAWAL_RECORD_TYPE: Final[str] = "publication_withdrawal"
 
 PublicationKind: TypeAlias = Literal[
-    "academic_result_set", "intervention_record_set"
+    "academic_result_set", "intervention_record_set", "academic_evidence_set"
 ]
 PublicationCapability: TypeAlias = Literal[
+    "academic_observations",
     "points",
     "question_evidence",
     "multiple_attempts",
@@ -45,7 +46,7 @@ PublicationCapability: TypeAlias = Literal[
 ManifestDigestAlgorithm: TypeAlias = Literal["sha256"]
 
 PUBLICATION_KINDS: Final[frozenset[str]] = frozenset(
-    {"academic_result_set", "intervention_record_set"}
+    {"academic_result_set", "intervention_record_set", "academic_evidence_set"}
 )
 ACADEMIC_RESULT_CAPABILITIES: Final[frozenset[str]] = frozenset(
     {
@@ -61,7 +62,7 @@ INTERVENTION_CAPABILITIES: Final[frozenset[str]] = frozenset(
     {"intervention_history", "intervention_status", "intervention_outcomes"}
 )
 PUBLICATION_CAPABILITIES: Final[frozenset[str]] = (
-    ACADEMIC_RESULT_CAPABILITIES | INTERVENTION_CAPABILITIES
+    ACADEMIC_RESULT_CAPABILITIES | INTERVENTION_CAPABILITIES | {"academic_observations"}
 )
 
 _PUBLICATION_ID = re.compile(r"^pub_[0-9a-f]{32}$")
@@ -512,12 +513,12 @@ def _validate_publication_fields(value: PublicationRecord) -> None:
                 "source_record must be a ModuleRecordRef or None."
             )
         try:
-            source = validate_module_record_ref(value.source_record)
+            checked_source = validate_module_record_ref(value.source_record)
         except RoutingModelError as error:
             raise PublicationRecordValidationError(
                 f"source_record is invalid: {error}"
             ) from error
-        if source.module_id != validated_work.module_id:
+        if checked_source.module_id != validated_work.module_id:
             raise PublicationRecordValidationError(
                 "source_record.module_id must match work.module_id."
             )
@@ -529,7 +530,19 @@ def _validate_publication_fields(value: PublicationRecord) -> None:
         )
     capabilities = _capabilities(value.capabilities)
     object.__setattr__(value, "capabilities", capabilities)
-    if value.publication_kind == "academic_result_set":
+    if value.publication_kind == "academic_evidence_set":
+        source = value.source_record
+        if (capabilities != ("academic_observations",)
+                or validated_work.module_id != "concord"
+                or source is None or source.record_kind != "activity"
+                or source.record_id != validated_work.work_id
+                or source.contract_version != "concord_activity_v1"
+                or value.record_set_id != "academic_evidence"
+                or value.manifest_contract_version != "concord_academic_evidence_manifest_v1"):
+            raise PublicationRecordValidationError("Invalid academic evidence envelope.")
+    elif "academic_observations" in capabilities:
+        raise PublicationRecordValidationError("Observation capability requires academic evidence.")
+    elif value.publication_kind == "academic_result_set":
         forbidden = set(capabilities) & INTERVENTION_CAPABILITIES
         if forbidden:
             raise PublicationRecordValidationError(
@@ -558,7 +571,7 @@ def _validate_publication_fields(value: PublicationRecord) -> None:
             "manifest_digest must be exactly 64 lowercase hexadecimal characters."
         )
     _aware_datetime(value.published_at, "published_at")
-    if value.publication_kind == "academic_result_set":
+    if value.publication_kind != "intervention_record_set":
         _positive_int(
             value.academic_work_registration_revision,
             "academic_work_registration_revision",

@@ -228,8 +228,8 @@ class AcademicCatalogMetadata:
     withdrawal_count: int
 
     def __post_init__(self) -> None:
-        if self.schema_version != ACADEMIC_CATALOG_SCHEMA_VERSION:
-            raise AcademicCatalogValidationError("schema_version must equal 1.")
+        if type(self.schema_version) is not int or self.schema_version not in (1, 2):
+            raise AcademicCatalogValidationError("schema_version must equal 1 or 2.")
         object.__setattr__(
             self,
             "built_at_utc",
@@ -513,7 +513,7 @@ class CatalogPublication:
                     "current-selectable state is contradictory."
                 )
             referenced_lifecycle = self.referenced_registration_lifecycle
-            if validated.publication_kind == "academic_result_set":
+            if validated.publication_kind != "intervention_record_set":
                 if not is_academic_work_registration_lifecycle(referenced_lifecycle):
                     raise AcademicCatalogValidationError(
                         "academic publications require a referenced registration lifecycle."
@@ -1221,12 +1221,16 @@ def _load_projection(root: Path) -> _Projection:
             (publication.work, publication.publication_kind, publication.record_set_id),
             [],
         ).append(publication)
-        if publication.publication_kind == "academic_result_set":
+        if publication.publication_kind != "intervention_record_set":
             revision = cast(int, publication.academic_work_registration_revision)
             if (publication.work, revision) not in exact_registrations:
                 raise AcademicCatalogSourceError(
                     f"Publication {publication.publication_id} references a missing registration revision."
                 )
+            if publication.publication_kind == "academic_evidence_set":
+                from pds_core.publication_compatibility import matches_evidence_registration
+                if not matches_evidence_registration(publication, exact_registrations[publication.work, revision]):
+                    raise AcademicCatalogSourceError("Evidence registration mismatch.")
     heads: set[str] = set()
     for identity, series_values in series.items():
         try:
@@ -1524,15 +1528,26 @@ def _quoted_identifier(value: str) -> str:
     return '"' + value.replace('"', '""') + '"'
 
 
-@lru_cache(maxsize=1)
-def _required_schema_signature() -> tuple[
+def _catalog_schema(version: int) -> str:
+    if version == 1:
+        return _SCHEMA
+    return (_SCHEMA.replace("CHECK(schema_version=1)", "CHECK(schema_version=2)")
+            .replace("'academic_result_set','intervention_record_set'",
+                     "'academic_result_set','academic_evidence_set','intervention_record_set'")
+            .replace("publication_kind='academic_result_set'",
+                     "publication_kind IN ('academic_result_set','academic_evidence_set')")
+            .replace("'intervention_outcomes'", "'intervention_outcomes','academic_observations'"))
+
+
+@lru_cache(maxsize=2)
+def _required_schema_signature(version: int) -> tuple[
     tuple[tuple[str, str, str, tuple[str, ...]], ...],
     tuple[tuple[str, tuple[tuple[object, ...], ...]], ...],
 ]:
     expected = sqlite3.connect(":memory:", isolation_level=None)
     try:
         expected.execute("PRAGMA foreign_keys=ON")
-        expected.executescript(_SCHEMA)
+        expected.executescript(_catalog_schema(version))
         return _schema_signature(expected)
     finally:
         expected.close()
@@ -1544,7 +1559,7 @@ def _utc_now() -> datetime:
 
 def _metadata(projection: _Projection, built_at: datetime) -> AcademicCatalogMetadata:
     return AcademicCatalogMetadata(
-        ACADEMIC_CATALOG_SCHEMA_VERSION,
+        2 if any(p.publication_kind == "academic_evidence_set" for p in projection.publications) else 1,
         built_at,
         projection.snapshot_sha256,
         len(projection.sources),
@@ -2042,6 +2057,12 @@ def _verify_semantic_histories(connection: sqlite3.Connection) -> None:
                 publication_item.academic_work_registration_revision,
                 publication_item.supersedes_publication_id,
             )
+            if record.publication_kind == "academic_evidence_set":
+                from pds_core.publication_compatibility import matches_evidence_registration
+                identity = (publication_item.class_id, publication_item.module_id, publication_item.work_id)
+                if not any(matches_evidence_registration(record, anchor)
+                           for anchor, _ in registrations.get(identity, [])):
+                    raise ValueError("Catalog evidence registration mismatch.")
             publication_identity = (
                 publication_item.class_id,
                 publication_item.module_id,
@@ -2093,11 +2114,11 @@ def _verify(connection: sqlite3.Connection) -> AcademicCatalogMetadata:
             raise AcademicCatalogCompatibilityError(
                 f"Wrong academic catalog application ID: {application_id}."
             )
-        if user_version != ACADEMIC_CATALOG_SCHEMA_VERSION:
+        if user_version not in (1, 2):
             raise AcademicCatalogCompatibilityError(
                 f"Unsupported academic catalog schema version: {user_version}."
             )
-        if _schema_signature(connection) != _required_schema_signature():
+        if _schema_signature(connection) != _required_schema_signature(user_version):
             raise AcademicCatalogCompatibilityError(
                 "Academic catalog runtime schema signature is incompatible."
             )
@@ -2125,6 +2146,8 @@ def _verify(connection: sqlite3.Connection) -> AcademicCatalogMetadata:
                 "Academic catalog metadata row is missing or duplicated."
             )
         metadata = _metadata_from_row(row)
+        if metadata.schema_version != user_version:
+            raise AcademicCatalogCompatibilityError("Catalog version mismatch.")
         inventory: list[_Source] = []
         for source_row in connection.execute(
             "SELECT relative_path,size_bytes,sha256 "
@@ -2380,9 +2403,9 @@ def rebuild_academic_catalog(workspace_root: str | Path) -> AcademicCatalogBuild
                     f"PRAGMA application_id={ACADEMIC_CATALOG_APPLICATION_ID}"
                 )
                 connection.execute(
-                    f"PRAGMA user_version={ACADEMIC_CATALOG_SCHEMA_VERSION}"
+                    f"PRAGMA user_version={metadata.schema_version}"
                 )
-                connection.executescript("BEGIN IMMEDIATE;" + _SCHEMA)
+                connection.executescript("BEGIN IMMEDIATE;" + _catalog_schema(metadata.schema_version))
                 _insert_projection(connection, projection, metadata)
                 _check_candidate_integrity(connection)
                 _commit_candidate(connection)
