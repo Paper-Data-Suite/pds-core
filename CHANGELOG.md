@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.8 candidate
+
+- Protect legacy class writes and add exact roster review and explicit enrollment history.
+- Add default-off academic evidence, active registration coordination and compatible legacy catalog rebuilds.
+- See [upgrade and recovery](docs/releases/v0.6.8.md).
+
 All notable changes to PDS Core are documented in this file.
 
 ## Version Policy

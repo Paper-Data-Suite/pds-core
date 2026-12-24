@@ -62,8 +62,8 @@ def test_v064_release_artifacts_and_fixture_are_preserved_historically() -> None
         ).read_text(encoding="utf-8")
     )
 
-    assert project["project"]["version"] == "0.6.7"
-    assert '__version__ = "0.6.7"' in runtime
+    assert project["project"]["version"] == "0.6.8"
+    assert '__version__ = "0.6.8"' in runtime
     assert 'EXPECTED_CORE_VERSION: Final[str] = "0.6.4"' in compatibility
     assert fixture["candidate_core_version"] == "0.6.4"
     assert (ROOT / "scripts/verify_v064_release_artifacts.py").is_file()
