@@ -10,6 +10,8 @@ import tempfile
 import zipfile
 
 BASE = "87a30fcc0bc3498778a9e4de8fb1535e168d096b"
+AUDIT = "1ddacea2f6d0a632683c03abadbc1cb99108d35a"
+REVIEW_TREE = "f1e8ffadfc4c8b8eda5f275e8f642dbf567c6e29"
 WRITERS = "7ea142dac39a68dd1a27df42eae2520627981159"
 EVIDENCE = "3b52cc73fdf031c1391d53256e92bea2f86a2327"
 VERSION_FILES = {
@@ -77,8 +79,10 @@ def main() -> None:
     args = parser.parse_args()
     if git("status", "--porcelain"):
         raise ValueError("Run from a clean audit checkout")
-    audit = git("rev-parse", "HEAD").decode().strip()
+    audit = AUDIT
     tree = assemble(audit)
+    if tree != REVIEW_TREE:
+        raise ValueError("Source tree differs from the reviewed integration")
     output = args.output.resolve()
     output.mkdir(parents=True, exist_ok=False)
     archive = output / "source.zip"

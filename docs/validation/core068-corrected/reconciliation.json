@@ -1,0 +1,31 @@
+{
+  "prior_local_only": [
+    "CHANGELOG.md",
+    "docs/releases/v0.6.8.md",
+    "pds_core/__init__.py",
+    "pds_core/cli_support/parser.py",
+    "pyproject.toml",
+    "scripts/callers_v068.py",
+    "scripts/native_v068.py",
+    "tests/test_release_metadata.py",
+    "tests/test_v064_release_documentation.py",
+    "tests/test_v065_release_documentation.py",
+    "tests/test_v066_postrelease_documentation.py",
+    "tests/test_v068_installed_boundaries.py"
+  ],
+  "changed_since_778c724": [
+    "docs/issue261_b1.md",
+    "pds_core/_roster_write_lock.py",
+    "pds_core/classroom_menu_enrollment_history.py",
+    "pds_core/enrollment_history.py",
+    "scripts/assemble_v068.py",
+    "scripts/build_surface_v068.py",
+    "scripts/surface_v068.py",
+    "scripts/v068_wheels.json",
+    "tests/test_issue261_independent.py",
+    "tests/test_issue261_reviewed.py",
+    "tests/test_surface_v068.py",
+    "tests/test_v068_installed_boundaries.py"
+  ],
+  "source": "f1e8ffadfc4c8b8eda5f275e8f642dbf567c6e29"
+}

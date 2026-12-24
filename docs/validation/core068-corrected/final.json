@@ -1,0 +1,24 @@
+{
+  "artifacts": {
+    "Core068-Surface.pyz": "0874753212e4e4c7714c18dc6eb2d69b77ab49c4c08c5d148e213d04413ed12e",
+    "pds_core-0.6.8-py3-none-any.whl": "b4fb914d4feb224a7f3c0a8e9f9f99a5049cd89354a4c0560a7a29a48f78549e",
+    "pds_core-0.6.8.tar.gz": "f1eec2470eddb79b2ac659d43c667ad11fd881a5805bd4955bc8880852585895",
+    "source.json": "3ab2d357ee44f402529b6a03c49707cd6c1f39d3c4f2d87ab4c3c5da2d8f34f3",
+    "source.zip": "1e1b3df71b525b1f8c6055f4c2bdf83f8c9ab07ab96e42fbbbafc8f191713263"
+  },
+  "claw": "Core068-results-uz8dcghn",
+  "arm64_rejection": "Core068-results-kjtrr766",
+  "runtime_files_verified": 115,
+  "full_tests": 4139,
+  "windows_skips": 24,
+  "debian_matched": 24,
+  "installed_tests": 160,
+  "claw_stages": 18,
+  "stable": 7,
+  "candidate": 7,
+  "sdist_install": "passed",
+  "twine": "passed",
+  "arm64": "pending",
+  "independent_rebuild": "all three hashes identical",
+  "note": "The AMD64 report records the raw sdist digest. Its normalized equivalent was separately verified and installed. The tested wheel was unchanged."
+}

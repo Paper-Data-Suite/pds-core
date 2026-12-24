@@ -1,0 +1,605 @@
+{
+  "status": "PASS",
+  "layout": "sibling-envs-v1",
+  "interpreter": "3.14.1 (tags/v3.14.1:57e0d17, Dec  2 2025, 14:05:07) [MSC v.1944 64 bit (AMD64)]",
+  "machine": "AMD64",
+  "executable_sha256": "22d89d728c105376d48ecd425eba826c05f713a9962805b9b39924664a203076",
+  "bundle": "4fc8a558f64ffe7f51b7972ee15bebecf9218a3f27bd2b392c4b6218bee3e87b",
+  "release": {
+    "audit": "1ddacea2f6d0a632683c03abadbc1cb99108d35a",
+    "base": "87a30fcc0bc3498778a9e4de8fb1535e168d096b",
+    "epoch": 1798087432,
+    "evidence": "3b52cc73fdf031c1391d53256e92bea2f86a2327",
+    "platform": "amd64",
+    "runtime_files": 115,
+    "sdist": "f0607ddd24c17d91b062a058e7b1b76d7414bdeb85833e15d640b07bdb83488d",
+    "sha256": "b4fb914d4feb224a7f3c0a8e9f9f99a5049cd89354a4c0560a7a29a48f78549e",
+    "tree": "f1e8ffadfc4c8b8eda5f275e8f642dbf567c6e29",
+    "writers": "7ea142dac39a68dd1a27df42eae2520627981159"
+  },
+  "verified": {
+    "pds_core-0.6.8-py3-none-any.whl": "b4fb914d4feb224a7f3c0a8e9f9f99a5049cd89354a4c0560a7a29a48f78549e",
+    "release.json": "a08e0a9bff81820a2ceac931a22a88877eed56c28b99609cf5c80c675f6d93f1",
+    "scripts/callers_v068.py": "8552c7e00048fd7573bdbd0f7c442d03fa8713996a8e545b297ef2e885d173d4",
+    "scripts/compare_v068_consumers.py": "d18b0f7873db0d4e55e538070f7b38c0e14484104dca46589863d3b8fd2947a3",
+    "scripts/native_v068.py": "61bc6fc6fd7c5175eb207d45bf9afccb45bd8796a7dbe559a50ba9b8095d6761",
+    "scripts/qualify_released_consumers.py": "ab68d237007e0a00676bd59b20c2d75e52e51c1da66fb7c95368fe9742638833",
+    "scripts/released_consumer_compatibility.py": "8c2ad539b4e3494be1fb69d306cd08cf4a4e731e907eb8de2f73295ef3cb1670",
+    "scripts/released_consumer_installed_probe.py": "a1b8c1207d09f80e5e3af5b2a876d790554ee3f39a31b6f3f7c6727bde8ed992",
+    "scripts/verify_v068_installed_acceptance.py": "1c10128ffc2a3f4c6e37b24017ed890c9155edece2f074cfbca5db34031edd63",
+    "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "tests/cli/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "tests/cli/conftest.py": "bee34ec9dffd3d754bd7ba658b10297e01c8f88fd35f875fb2986d2588a83ba0",
+    "tests/external_drift.py": "5faaf643a1f59f9bd49f90d493e8f167a720d199c09c5cedc4493a192c556493",
+    "tests/fixtures/released_consumers/v5/manifest.json": "4cc20892b48edc6bc74b17214c6c8d568169063631716812d675de1758f38877",
+    "tests/test_issue256_enrollment_transactions.py": "a4ad4e86f6709cc0424b45a6553c4e2d7f681d505fe72eb9c9c8d08df0f2f3cb",
+    "tests/test_issue256_integrity_d1.py": "1e64d6c2694fac2e9aa8b220e1ac931d67bba3c50a44809832f285e3a60c168f",
+    "tests/test_issue257_compatibility.py": "3e02300c13a6acf8500f32fc17606ac3f5ab6657780d6588e5a77d39df3be535",
+    "tests/test_issue257_evidence.py": "fce23f26743fadac3ba0434001234be2ed48252370262e4d15062ff10dfb6591",
+    "tests/test_issue261_adapters.py": "9cc45d3f64d578f8041718130ede18631a14a3114430581d7792eb28c0d19a2d",
+    "tests/test_issue261_history_absence.py": "0468052947baec6265d361da60dba3941489894cfd9c38a66e7408f228b40210",
+    "tests/test_issue261_independent.py": "dfe4c794701d310698120984db24bbffc0ea85bc5b6c6bc0d89cc88798cdea92",
+    "tests/test_issue261_reviewed.py": "156130250d04f83d2abe1096c495cac21cd71b742c8b2148f0cb1eb679d978b9",
+    "tests/test_publication_storage.py": "b5f9ddefc3303cf2860e56b2a6842771e872b69199ced07efdaa70db07665138",
+    "tests/test_v068_installed_boundaries.py": "bbcf93f51196d515b8d1b63ba9075b13efdb9fee9f162f66c512ccca94335993",
+    "tests/witness_issue257_closed_reader.py": "3c95c2d2e78633148d83a75813c3120223e47e7ab059cc11ce91ee3ce7e64e09",
+    "tests/witness_issue261_classified.py": "be62d941fc0e68870c2f7bfb141e9709f15c1b5f5398a6440817c8e554318222",
+    "tests/witness_issue261_exact.py": "df6d0eeb7c68ba1df5ee2a6b4f16ed999bb9ff6cc4db89afb96d2de5949cc8e8",
+    "wheels/cffi-2.1.1-cp314-cp314-win_amd64.whl": "3222ba5d678f80a030e6afbcc33dc1ae5cb45facabb61cee2c7016b8432fde48",
+    "wheels/charset_normalizer-3.5.3-cp314-cp314-win_amd64.whl": "b66a0e045cf859d7418f26a554509b65f21ebb6d90a95152460781939e8264f4",
+    "wheels/colorama-0.4.6-py2.py3-none-any.whl": "4f1d9991f5acc0ca119f9d443620b77f9d6b33703e51011c16baf57afb285fc6",
+    "wheels/cryptography-46.0.7-cp311-abi3-win_amd64.whl": "397655da831414d165029da9bc483bed2fe0e75dde6a1523ec2fe63f3c46046b",
+    "wheels/iniconfig-2.3.1-py3-none-any.whl": "9121e2c1fdb355232495be3194c8dfe87ccc2d5dee45947b78e68f499790d7a7",
+    "wheels/numpy-2.4.6-cp314-cp314-win_amd64.whl": "b507f5c4c1d508876d1819b6bf9a49d365b96320b5d4993426b33a23ca4b8261",
+    "wheels/opencv_python-5.1.0.95-cp37-abi3-win_amd64.whl": "ab505983b1c1e21e89b5c43bf59cccc805b8aa7981f4385a17812efa63ceccb9",
+    "wheels/packaging-26.4-py3-none-any.whl": "81383611a09c1bc0b08b76e0fd5829d7c6824c65b27a6aee339da133f4233ea2",
+    "wheels/paper_data_suite-0.2.0-py3-none-any.whl": "9d24c59aaad32d00bc2f6f3e6906d814537e947ce3b4122ad75a7b7bf30346fc",
+    "wheels/pdf2image-1.17.1-py3-none-any.whl": "d6afb16cf8558f494ec92142ab6ca03dff4f646faca5d7951af3412aa5c731f8",
+    "wheels/pds_concord-0.3.4-py3-none-any.whl": "35fbebf4338420c83047f0cb4a09d06b22bb493abf4d67e6082e59ae4fc35b23",
+    "wheels/pds_core-0.6.7-py3-none-any.whl": "f2e6cc3ce38683a9eb574782a6f61369be0f237ed4d19dd3e6a3fd55596dd0dd",
+    "wheels/pds_meridian-0.4.3-py3-none-any.whl": "4ce73b90202e626f7772b77bdad7a63c1ba1b27709d51d2bebb41b0aaf9f2fed",
+    "wheels/pds_portia-0.2.0-py3-none-any.whl": "7ae545e62740b4411736fc55e572a86384ed8714f1f65346d65e36a7943f3550",
+    "wheels/pds_vitrine-0.4.0-py3-none-any.whl": "0255f9ddad3a7b5216316a964e171271e10655f5822380e64a1254a7e439dfd2",
+    "wheels/pillow-12.3.0-cp314-cp314-win_amd64.whl": "fdafc9cce40277e0f7a0feabce0ee50dd2fa1800f3b38015e51296b5e814048d",
+    "wheels/pluggy-1.7.0-py3-none-any.whl": "7dd7b0d8832ba3cb632c306926ded123429211b83641b35dc5c41ad2d34f9bec",
+    "wheels/pycparser-3.12-py3-none-any.whl": "a076f3f489b39b43ed13563a1dafe42447445bec2e294154ec5c57fcdda4c85e",
+    "wheels/pygments-2.21.1-py3-none-any.whl": "25abec17e464ad42ce80606a0f2f9d9097c59868e168ec41f28620c1d74f15e6",
+    "wheels/pypdf-6.21.4-py3-none-any.whl": "33e4fb41ca352810eb4e9838aa0d82d6888a5f8bf682f43e99cce5faa666255c",
+    "wheels/pypdfium2-4.30.0-py3-none-win_amd64.whl": "90dbb2ac07be53219f56be09961eb95cf2473f834d01a42d901d13ccfad64b4c",
+    "wheels/pytest-9.2.0-py3-none-any.whl": "07acdcf88ec174f907dc01af70bf52d49b014bbab03faeeade31c96b18c2e588",
+    "wheels/qrcode-8.3.1-py3-none-any.whl": "2676ce398e63997f1b56398940dd7371188de4953c6443f42f4d039f17a0f905",
+    "wheels/quillan-0.10.6-py3-none-any.whl": "7dbe975c969e60cfda9a8489154450f95c4dc58a8d75afcfad92e7a3c026afbb",
+    "wheels/reportlab-5.1.0-py3-none-any.whl": "59fdbaec5efe437095ad1d7292ec9a271c8ca2d3ec75e889c6e61400929b90df",
+    "wheels/scoreform-0.13.0-py3-none-any.whl": "4a4d158fda6e899f1835f3312ca8291622e2b1c7da219b349adf5e88b9b7c9b7",
+    "wheels/zxing_cpp-3.2.2-cp312-abi3-win_amd64.whl": "54788ed1f06d6f9aedbd2bc43c3b1d49aba368248c02e3b769b4281e7b1def37"
+  },
+  "passed": [
+    "create",
+    "wheel",
+    "integrity",
+    "standalone",
+    "test-dependencies",
+    "installed",
+    "control",
+    "control-suite",
+    "control-suite-integrity",
+    "control-scoreform",
+    "control-quillan",
+    "candidate",
+    "candidate-suite",
+    "candidate-suite-integrity",
+    "candidate-scoreform",
+    "candidate-quillan",
+    "mixed",
+    "filesystem"
+  ],
+  "installed_tests": 160,
+  "control": [
+    {
+      "component_id": "concord",
+      "distribution": "pds-concord",
+      "version": "0.3.4",
+      "release_tag": "v0.3.4",
+      "wheel": "pds_concord-0.3.4-py3-none-any.whl",
+      "artifact_sha256": "35fbebf4338420c83047f0cb4a09d06b22bb493abf4d67e6082e59ae4fc35b23",
+      "artifact_sha256_source": "github-release-asset-digest",
+      "status": "pass",
+      "completed_probes": [
+        "release_asset_authentication",
+        "consumer_wheel_metadata",
+        "isolated_installation",
+        "pip_check",
+        "installed_public_contracts",
+        "cli_help",
+        "cli_version"
+      ],
+      "installed_probe": {
+        "component_id": "concord",
+        "consumer_import": "pass",
+        "consumer_sha256": "35fbebf4338420c83047f0cb4a09d06b22bb493abf4d67e6082e59ae4fc35b23",
+        "consumer_version": "0.3.4",
+        "core_import": "pass",
+        "core_sha256": "f2e6cc3ce38683a9eb574782a6f61369be0f237ed4d19dd3e6a3fd55596dd0dd",
+        "core_version": "0.6.7",
+        "enrollment": "absent",
+        "providers": {
+          "module_operations": "valid",
+          "publication_producer": "valid",
+          "routing_module": "valid"
+        },
+        "reviewed_roster": "absent"
+      },
+      "failure": null
+    },
+    {
+      "component_id": "meridian",
+      "distribution": "pds-meridian",
+      "version": "0.4.3",
+      "release_tag": "v0.4.3",
+      "wheel": "pds_meridian-0.4.3-py3-none-any.whl",
+      "artifact_sha256": "4ce73b90202e626f7772b77bdad7a63c1ba1b27709d51d2bebb41b0aaf9f2fed",
+      "artifact_sha256_source": "github-release-asset-digest",
+      "status": "pass",
+      "completed_probes": [
+        "release_asset_authentication",
+        "consumer_wheel_metadata",
+        "isolated_installation",
+        "pip_check",
+        "installed_public_contracts",
+        "cli_help",
+        "cli_version"
+      ],
+      "installed_probe": {
+        "component_id": "meridian",
+        "consumer_import": "pass",
+        "consumer_sha256": "4ce73b90202e626f7772b77bdad7a63c1ba1b27709d51d2bebb41b0aaf9f2fed",
+        "consumer_version": "0.4.3",
+        "core_import": "pass",
+        "core_sha256": "f2e6cc3ce38683a9eb574782a6f61369be0f237ed4d19dd3e6a3fd55596dd0dd",
+        "core_version": "0.6.7",
+        "enrollment": "absent",
+        "providers": {
+          "module_operations": "valid",
+          "publication_producer": "absent",
+          "routing_module": "absent"
+        },
+        "reviewed_roster": "absent"
+      },
+      "failure": null
+    },
+    {
+      "component_id": "paper_data_suite",
+      "distribution": "paper-data-suite",
+      "version": "0.2.0",
+      "release_tag": "v0.2.0",
+      "wheel": "paper_data_suite-0.2.0-py3-none-any.whl",
+      "artifact_sha256": "9d24c59aaad32d00bc2f6f3e6906d814537e947ce3b4122ad75a7b7bf30346fc",
+      "artifact_sha256_source": "github-release-asset-digest",
+      "status": "pass",
+      "completed_probes": [
+        "release_asset_authentication",
+        "consumer_wheel_metadata",
+        "isolated_installation",
+        "pip_check",
+        "installed_public_contracts",
+        "cli_help",
+        "cli_version"
+      ],
+      "installed_probe": {
+        "component_id": "paper_data_suite",
+        "consumer_import": "pass",
+        "consumer_sha256": "9d24c59aaad32d00bc2f6f3e6906d814537e947ce3b4122ad75a7b7bf30346fc",
+        "consumer_version": "0.2.0",
+        "core_import": "pass",
+        "core_sha256": "f2e6cc3ce38683a9eb574782a6f61369be0f237ed4d19dd3e6a3fd55596dd0dd",
+        "core_version": "0.6.7",
+        "enrollment": "absent",
+        "providers": {
+          "module_operations": "absent",
+          "publication_producer": "absent",
+          "routing_module": "absent"
+        },
+        "reviewed_roster": "absent"
+      },
+      "failure": null
+    },
+    {
+      "component_id": "portia",
+      "distribution": "pds-portia",
+      "version": "0.2.0",
+      "release_tag": "v0.2.0",
+      "wheel": "pds_portia-0.2.0-py3-none-any.whl",
+      "artifact_sha256": "7ae545e62740b4411736fc55e572a86384ed8714f1f65346d65e36a7943f3550",
+      "artifact_sha256_source": "github-release-asset-digest",
+      "status": "pass",
+      "completed_probes": [
+        "release_asset_authentication",
+        "consumer_wheel_metadata",
+        "isolated_installation",
+        "pip_check",
+        "installed_public_contracts",
+        "cli_help",
+        "cli_version"
+      ],
+      "installed_probe": {
+        "component_id": "portia",
+        "consumer_import": "pass",
+        "consumer_sha256": "7ae545e62740b4411736fc55e572a86384ed8714f1f65346d65e36a7943f3550",
+        "consumer_version": "0.2.0",
+        "core_import": "pass",
+        "core_sha256": "f2e6cc3ce38683a9eb574782a6f61369be0f237ed4d19dd3e6a3fd55596dd0dd",
+        "core_version": "0.6.7",
+        "enrollment": "absent",
+        "providers": {
+          "module_operations": "valid",
+          "publication_producer": "absent",
+          "routing_module": "absent"
+        },
+        "reviewed_roster": "absent"
+      },
+      "failure": null
+    },
+    {
+      "component_id": "quillan",
+      "distribution": "quillan",
+      "version": "0.10.6",
+      "release_tag": "v0.10.6",
+      "wheel": "quillan-0.10.6-py3-none-any.whl",
+      "artifact_sha256": "7dbe975c969e60cfda9a8489154450f95c4dc58a8d75afcfad92e7a3c026afbb",
+      "artifact_sha256_source": "github-release-asset-digest",
+      "status": "pass",
+      "completed_probes": [
+        "release_asset_authentication",
+        "consumer_wheel_metadata",
+        "isolated_installation",
+        "pip_check",
+        "installed_public_contracts",
+        "cli_help",
+        "cli_version"
+      ],
+      "installed_probe": {
+        "component_id": "quillan",
+        "consumer_import": "pass",
+        "consumer_sha256": "7dbe975c969e60cfda9a8489154450f95c4dc58a8d75afcfad92e7a3c026afbb",
+        "consumer_version": "0.10.6",
+        "core_import": "pass",
+        "core_sha256": "f2e6cc3ce38683a9eb574782a6f61369be0f237ed4d19dd3e6a3fd55596dd0dd",
+        "core_version": "0.6.7",
+        "enrollment": "absent",
+        "providers": {
+          "module_operations": "valid",
+          "publication_producer": "valid",
+          "routing_module": "valid"
+        },
+        "reviewed_roster": "absent"
+      },
+      "failure": null
+    },
+    {
+      "component_id": "scoreform",
+      "distribution": "scoreform",
+      "version": "0.13.0",
+      "release_tag": "v0.13.0",
+      "wheel": "scoreform-0.13.0-py3-none-any.whl",
+      "artifact_sha256": "4a4d158fda6e899f1835f3312ca8291622e2b1c7da219b349adf5e88b9b7c9b7",
+      "artifact_sha256_source": "github-release-asset-digest",
+      "status": "pass",
+      "completed_probes": [
+        "release_asset_authentication",
+        "consumer_wheel_metadata",
+        "isolated_installation",
+        "pip_check",
+        "installed_public_contracts",
+        "cli_help",
+        "cli_version"
+      ],
+      "installed_probe": {
+        "component_id": "scoreform",
+        "consumer_import": "pass",
+        "consumer_sha256": "4a4d158fda6e899f1835f3312ca8291622e2b1c7da219b349adf5e88b9b7c9b7",
+        "consumer_version": "0.13.0",
+        "core_import": "pass",
+        "core_sha256": "f2e6cc3ce38683a9eb574782a6f61369be0f237ed4d19dd3e6a3fd55596dd0dd",
+        "core_version": "0.6.7",
+        "enrollment": "absent",
+        "providers": {
+          "module_operations": "valid",
+          "publication_producer": "valid",
+          "routing_module": "valid"
+        },
+        "reviewed_roster": "absent"
+      },
+      "failure": null
+    },
+    {
+      "component_id": "vitrine",
+      "distribution": "pds-vitrine",
+      "version": "0.4.0",
+      "release_tag": "v0.4.0",
+      "wheel": "pds_vitrine-0.4.0-py3-none-any.whl",
+      "artifact_sha256": "0255f9ddad3a7b5216316a964e171271e10655f5822380e64a1254a7e439dfd2",
+      "artifact_sha256_source": "github-release-asset-digest",
+      "status": "pass",
+      "completed_probes": [
+        "release_asset_authentication",
+        "consumer_wheel_metadata",
+        "isolated_installation",
+        "pip_check",
+        "installed_public_contracts",
+        "cli_help",
+        "cli_version"
+      ],
+      "installed_probe": {
+        "component_id": "vitrine",
+        "consumer_import": "pass",
+        "consumer_sha256": "0255f9ddad3a7b5216316a964e171271e10655f5822380e64a1254a7e439dfd2",
+        "consumer_version": "0.4.0",
+        "core_import": "pass",
+        "core_sha256": "f2e6cc3ce38683a9eb574782a6f61369be0f237ed4d19dd3e6a3fd55596dd0dd",
+        "core_version": "0.6.7",
+        "enrollment": "absent",
+        "providers": {
+          "module_operations": "valid",
+          "publication_producer": "absent",
+          "routing_module": "valid"
+        },
+        "reviewed_roster": "absent"
+      },
+      "failure": null
+    }
+  ],
+  "candidate": [
+    {
+      "component_id": "concord",
+      "distribution": "pds-concord",
+      "version": "0.3.4",
+      "release_tag": "v0.3.4",
+      "wheel": "pds_concord-0.3.4-py3-none-any.whl",
+      "artifact_sha256": "35fbebf4338420c83047f0cb4a09d06b22bb493abf4d67e6082e59ae4fc35b23",
+      "artifact_sha256_source": "github-release-asset-digest",
+      "status": "pass",
+      "completed_probes": [
+        "release_asset_authentication",
+        "consumer_wheel_metadata",
+        "isolated_installation",
+        "pip_check",
+        "installed_public_contracts",
+        "cli_help",
+        "cli_version"
+      ],
+      "installed_probe": {
+        "component_id": "concord",
+        "consumer_import": "pass",
+        "consumer_sha256": "35fbebf4338420c83047f0cb4a09d06b22bb493abf4d67e6082e59ae4fc35b23",
+        "consumer_version": "0.3.4",
+        "core_import": "pass",
+        "core_sha256": "b4fb914d4feb224a7f3c0a8e9f9f99a5049cd89354a4c0560a7a29a48f78549e",
+        "core_version": "0.6.8",
+        "enrollment": "available",
+        "providers": {
+          "module_operations": "valid",
+          "publication_producer": "valid",
+          "routing_module": "valid"
+        },
+        "reviewed_roster": "v1_order_review"
+      },
+      "failure": null
+    },
+    {
+      "component_id": "meridian",
+      "distribution": "pds-meridian",
+      "version": "0.4.3",
+      "release_tag": "v0.4.3",
+      "wheel": "pds_meridian-0.4.3-py3-none-any.whl",
+      "artifact_sha256": "4ce73b90202e626f7772b77bdad7a63c1ba1b27709d51d2bebb41b0aaf9f2fed",
+      "artifact_sha256_source": "github-release-asset-digest",
+      "status": "pass",
+      "completed_probes": [
+        "release_asset_authentication",
+        "consumer_wheel_metadata",
+        "isolated_installation",
+        "pip_check",
+        "installed_public_contracts",
+        "cli_help",
+        "cli_version"
+      ],
+      "installed_probe": {
+        "component_id": "meridian",
+        "consumer_import": "pass",
+        "consumer_sha256": "4ce73b90202e626f7772b77bdad7a63c1ba1b27709d51d2bebb41b0aaf9f2fed",
+        "consumer_version": "0.4.3",
+        "core_import": "pass",
+        "core_sha256": "b4fb914d4feb224a7f3c0a8e9f9f99a5049cd89354a4c0560a7a29a48f78549e",
+        "core_version": "0.6.8",
+        "enrollment": "available",
+        "providers": {
+          "module_operations": "valid",
+          "publication_producer": "absent",
+          "routing_module": "absent"
+        },
+        "reviewed_roster": "v1_order_review"
+      },
+      "failure": null
+    },
+    {
+      "component_id": "paper_data_suite",
+      "distribution": "paper-data-suite",
+      "version": "0.2.0",
+      "release_tag": "v0.2.0",
+      "wheel": "paper_data_suite-0.2.0-py3-none-any.whl",
+      "artifact_sha256": "9d24c59aaad32d00bc2f6f3e6906d814537e947ce3b4122ad75a7b7bf30346fc",
+      "artifact_sha256_source": "github-release-asset-digest",
+      "status": "pass",
+      "completed_probes": [
+        "release_asset_authentication",
+        "consumer_wheel_metadata",
+        "isolated_installation",
+        "pip_check",
+        "installed_public_contracts",
+        "cli_help",
+        "cli_version"
+      ],
+      "installed_probe": {
+        "component_id": "paper_data_suite",
+        "consumer_import": "pass",
+        "consumer_sha256": "9d24c59aaad32d00bc2f6f3e6906d814537e947ce3b4122ad75a7b7bf30346fc",
+        "consumer_version": "0.2.0",
+        "core_import": "pass",
+        "core_sha256": "b4fb914d4feb224a7f3c0a8e9f9f99a5049cd89354a4c0560a7a29a48f78549e",
+        "core_version": "0.6.8",
+        "enrollment": "available",
+        "providers": {
+          "module_operations": "absent",
+          "publication_producer": "absent",
+          "routing_module": "absent"
+        },
+        "reviewed_roster": "v1_order_review"
+      },
+      "failure": null
+    },
+    {
+      "component_id": "portia",
+      "distribution": "pds-portia",
+      "version": "0.2.0",
+      "release_tag": "v0.2.0",
+      "wheel": "pds_portia-0.2.0-py3-none-any.whl",
+      "artifact_sha256": "7ae545e62740b4411736fc55e572a86384ed8714f1f65346d65e36a7943f3550",
+      "artifact_sha256_source": "github-release-asset-digest",
+      "status": "pass",
+      "completed_probes": [
+        "release_asset_authentication",
+        "consumer_wheel_metadata",
+        "isolated_installation",
+        "pip_check",
+        "installed_public_contracts",
+        "cli_help",
+        "cli_version"
+      ],
+      "installed_probe": {
+        "component_id": "portia",
+        "consumer_import": "pass",
+        "consumer_sha256": "7ae545e62740b4411736fc55e572a86384ed8714f1f65346d65e36a7943f3550",
+        "consumer_version": "0.2.0",
+        "core_import": "pass",
+        "core_sha256": "b4fb914d4feb224a7f3c0a8e9f9f99a5049cd89354a4c0560a7a29a48f78549e",
+        "core_version": "0.6.8",
+        "enrollment": "available",
+        "providers": {
+          "module_operations": "valid",
+          "publication_producer": "absent",
+          "routing_module": "absent"
+        },
+        "reviewed_roster": "v1_order_review"
+      },
+      "failure": null
+    },
+    {
+      "component_id": "quillan",
+      "distribution": "quillan",
+      "version": "0.10.6",
+      "release_tag": "v0.10.6",
+      "wheel": "quillan-0.10.6-py3-none-any.whl",
+      "artifact_sha256": "7dbe975c969e60cfda9a8489154450f95c4dc58a8d75afcfad92e7a3c026afbb",
+      "artifact_sha256_source": "github-release-asset-digest",
+      "status": "pass",
+      "completed_probes": [
+        "release_asset_authentication",
+        "consumer_wheel_metadata",
+        "isolated_installation",
+        "pip_check",
+        "installed_public_contracts",
+        "cli_help",
+        "cli_version"
+      ],
+      "installed_probe": {
+        "component_id": "quillan",
+        "consumer_import": "pass",
+        "consumer_sha256": "7dbe975c969e60cfda9a8489154450f95c4dc58a8d75afcfad92e7a3c026afbb",
+        "consumer_version": "0.10.6",
+        "core_import": "pass",
+        "core_sha256": "b4fb914d4feb224a7f3c0a8e9f9f99a5049cd89354a4c0560a7a29a48f78549e",
+        "core_version": "0.6.8",
+        "enrollment": "available",
+        "providers": {
+          "module_operations": "valid",
+          "publication_producer": "valid",
+          "routing_module": "valid"
+        },
+        "reviewed_roster": "v1_order_review"
+      },
+      "failure": null
+    },
+    {
+      "component_id": "scoreform",
+      "distribution": "scoreform",
+      "version": "0.13.0",
+      "release_tag": "v0.13.0",
+      "wheel": "scoreform-0.13.0-py3-none-any.whl",
+      "artifact_sha256": "4a4d158fda6e899f1835f3312ca8291622e2b1c7da219b349adf5e88b9b7c9b7",
+      "artifact_sha256_source": "github-release-asset-digest",
+      "status": "pass",
+      "completed_probes": [
+        "release_asset_authentication",
+        "consumer_wheel_metadata",
+        "isolated_installation",
+        "pip_check",
+        "installed_public_contracts",
+        "cli_help",
+        "cli_version"
+      ],
+      "installed_probe": {
+        "component_id": "scoreform",
+        "consumer_import": "pass",
+        "consumer_sha256": "4a4d158fda6e899f1835f3312ca8291622e2b1c7da219b349adf5e88b9b7c9b7",
+        "consumer_version": "0.13.0",
+        "core_import": "pass",
+        "core_sha256": "b4fb914d4feb224a7f3c0a8e9f9f99a5049cd89354a4c0560a7a29a48f78549e",
+        "core_version": "0.6.8",
+        "enrollment": "available",
+        "providers": {
+          "module_operations": "valid",
+          "publication_producer": "valid",
+          "routing_module": "valid"
+        },
+        "reviewed_roster": "v1_order_review"
+      },
+      "failure": null
+    },
+    {
+      "component_id": "vitrine",
+      "distribution": "pds-vitrine",
+      "version": "0.4.0",
+      "release_tag": "v0.4.0",
+      "wheel": "pds_vitrine-0.4.0-py3-none-any.whl",
+      "artifact_sha256": "0255f9ddad3a7b5216316a964e171271e10655f5822380e64a1254a7e439dfd2",
+      "artifact_sha256_source": "github-release-asset-digest",
+      "status": "pass",
+      "completed_probes": [
+        "release_asset_authentication",
+        "consumer_wheel_metadata",
+        "isolated_installation",
+        "pip_check",
+        "installed_public_contracts",
+        "cli_help",
+        "cli_version"
+      ],
+      "installed_probe": {
+        "component_id": "vitrine",
+        "consumer_import": "pass",
+        "consumer_sha256": "0255f9ddad3a7b5216316a964e171271e10655f5822380e64a1254a7e439dfd2",
+        "consumer_version": "0.4.0",
+        "core_import": "pass",
+        "core_sha256": "b4fb914d4feb224a7f3c0a8e9f9f99a5049cd89354a4c0560a7a29a48f78549e",
+        "core_version": "0.6.8",
+        "enrollment": "available",
+        "providers": {
+          "module_operations": "valid",
+          "publication_producer": "absent",
+          "routing_module": "valid"
+        },
+        "reviewed_roster": "v1_order_review"
+      },
+      "failure": null
+    }
+  ]
+}

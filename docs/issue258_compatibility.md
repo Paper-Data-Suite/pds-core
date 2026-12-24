@@ -1,5 +1,7 @@
 # #258 · release review and migration draft
 
+For the current candidate see the [corrected rehearsal and Surface instructions](issue258_corrected_rehearsal.md). The earlier evidence below remains historical.
+
 ## Local rehearsal completed on AMD64
 
 See the [current register](https://github.com/Paper-Data-Suite/pds-core/blob/8a74f87290def39357b97205b4d61828ee315e67/docs/core_development_register.md) for exact artifact identities and limits. Local source bfb0bd1309ff4eb07c42acbf075ce33e4b3e43a1 and follow-up harness 9c0583489c3bd4e9cedf6e8f1373ddd90f546ca4 remain on local-core-068-rehearsal. This audit branch carries the reusable offline comparator, artifact checks and zipapp controller. The installed-only native and caller probes and mixed tests require both feature branches and remain in the integration checkout and packaged Surface payload.
