@@ -216,6 +216,21 @@ class PublicationContractSupport:
         object.__setattr__(self, "reader_support", reader_rows)
 
 
+EVIDENCE_PROJECTION_VERSION: Final[int] = 1
+
+
+def evidence_contract() -> PublicationContractSupport:
+    """Return the v1 declaration. Discovery never activates publication."""
+    manifest = "concord_academic_evidence_manifest_v1"
+    return PublicationContractSupport(
+        "academic_evidence_set", frozenset({manifest}), frozenset({"academic_observations"}),
+        (SourceRecordContractSupport("activity", frozenset({"concord_activity_v1"})),),
+        False, (PublicationReaderSupport(
+            manifest, "pds-concord", "concord_academic_evidence_reader_v1",
+        ),),
+    )
+
+
 @dataclass(frozen=True, slots=True)
 class PublicationProducerProfile:
     module_id: str
@@ -260,7 +275,7 @@ class PublicationProducerProfile:
         if len({row.publication_kind for row in contracts}) != len(contracts):
             raise PublicationProducerProfileError("publication_contracts contains duplicate publication_kind support.")
         if not academic_work_versions and any(
-            row.publication_kind == "academic_result_set" for row in contracts
+            row.publication_kind != "intervention_record_set" for row in contracts
         ):
             raise PublicationProducerProfileError(
                 "An academic-result producer profile requires at least one "
@@ -271,6 +286,14 @@ class PublicationProducerProfile:
             "supported_academic_work_contract_versions",
             academic_work_versions,
         )
+        for contract in contracts:
+            if contract.publication_kind == "academic_evidence_set":
+                if (self.module_id != "concord"
+                        or "concord_academic_work_v1" not in academic_work_versions
+                        or contract != evidence_contract()):
+                    raise PublicationProducerProfileError("Unsupported evidence producer or reader.")
+            elif "academic_observations" in contract.supported_capabilities:
+                raise PublicationProducerProfileError("Observation capability requires evidence.")
         object.__setattr__(self, "publication_contracts", contracts)
 
 
@@ -371,6 +394,20 @@ def lookup_publication_reader_support(
     return None
 
 
+def matches_evidence_registration(
+    record: PublicationRecord, registration: AcademicWorkRegistration,
+) -> bool:
+    """Validate the immutable publication-time relationship, not current permission."""
+    return (
+        registration.work == record.work
+        and registration.registration_revision == record.academic_work_registration_revision
+        and registration.lifecycle == "active"
+        and registration.producer_contract_version == "concord_academic_work_v1"
+        and registration.work_kind == "collaborative_activity"
+        and registration.source_records == (record.source_record,)
+    )
+
+
 def evaluate_publication_compatibility(
     publication: PublicationRecord,
     profile: PublicationProducerProfile,
@@ -410,7 +447,11 @@ def evaluate_publication_compatibility(
             raise PublicationProducerProfileError(
                 "registration revision does not match the Publication Record reference."
             )
-    if checked_publication.publication_kind == "academic_result_set":
+    if checked_publication.publication_kind != "intervention_record_set":
+        if (checked_publication.publication_kind == "academic_evidence_set"
+                and checked_registration is not None
+                and not matches_evidence_registration(checked_publication, checked_registration)):
+            codes.append("contracts.registration_version_incompatible")
         if checked_registration is None or checked_registration.producer_contract_version not in validated.supported_academic_work_contract_versions:
             codes.append("contracts.registration_version_incompatible")
     elif checked_registration is not None:

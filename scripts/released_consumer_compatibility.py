@@ -22,8 +22,10 @@ from packaging.version import InvalidVersion, Version
 FIXTURE_RECORD_TYPE: Final[str] = "pds_core_released_consumer_compatibility_fixture"
 FIXTURE_SCHEMA_VERSION: Final[str] = "1"
 EXPECTED_CORE_VERSION: Final[str] = "0.6.4"
+V5_VERSION: Final = "0.6.8"
+V5_MANIFEST_SHA256: Final = "4cc20892b48edc6bc74b17214c6c8d568169063631716812d675de1758f38877"
 SUPPORTED_RELEASE_CANDIDATE_VERSIONS: Final[frozenset[str]] = frozenset(
-    {"0.6.4", "0.6.5", "0.6.6", "0.6.7"}
+    {"0.6.4", "0.6.5", "0.6.6", "0.6.7", "0.6.8"}
 )
 SOURCE_CORE_VERSION: Final[str] = "0.6.1"
 PROVISIONAL_CORE_VERSION: Final[str] = "0.6.2"
@@ -375,7 +377,8 @@ def _parse_consumer(value: object, candidate_version: str) -> ConsumerFixture:
 def load_compatibility_fixture(path: Path) -> CompatibilityFixture:
     """Load and validate the exact released-consumer fixture manifest."""
     try:
-        value = json.loads(path.read_text(encoding="utf-8"))
+        source = path.read_bytes().replace(b"\r\n", b"\n")
+        value = json.loads(source.decode("utf-8"))
     except (OSError, UnicodeError, json.JSONDecodeError) as error:
         raise CompatibilityFixtureError(f"Could not read fixture {path}.") from error
     root = _require_mapping(value, "fixture")
@@ -399,7 +402,7 @@ def load_compatibility_fixture(path: Path) -> CompatibilityFixture:
     )
     if candidate_version not in SUPPORTED_RELEASE_CANDIDATE_VERSIONS:
         raise CompatibilityFixtureError(
-            "fixture must target Core 0.6.4, 0.6.5, 0.6.6, or 0.6.7."
+            "fixture must target Core 0.6.4, 0.6.5, 0.6.6, 0.6.7, or 0.6.8."
         )
     consumers = tuple(
         _parse_consumer(item, candidate_version)
@@ -408,7 +411,16 @@ def load_compatibility_fixture(path: Path) -> CompatibilityFixture:
     ids = [item.component_id for item in consumers]
     if len(ids) != len(set(ids)):
         raise CompatibilityFixtureError("fixture contains duplicate component_id values.")
-    if frozenset(ids) != REQUIRED_CONSUMERS:
+    if candidate_version == V5_VERSION:
+        if frozenset(ids) != REQUIRED_CONSUMERS | {"portia"}:
+            raise CompatibilityFixtureError(
+                "Core 0.6.8 requires the six historical consumers plus Portia."
+            )
+        if any(item.release.sha256 is None for item in consumers):
+            raise CompatibilityFixtureError("Core 0.6.8 requires pinned consumer digests.")
+        if hashlib.sha256(source).hexdigest() != V5_MANIFEST_SHA256:
+            raise CompatibilityFixtureError("Fixture differs from the reviewed v5 manifest.")
+    elif frozenset(ids) != REQUIRED_CONSUMERS:
         raise CompatibilityFixtureError(
             "fixture must contain exactly ScoreForm, Quillan, Concord, Meridian, "
             "Vitrine, and Paper Data Suite."
@@ -427,6 +439,8 @@ def sha256_file(path: Path) -> str:
 
 def _wheel_metadata(archive: zipfile.ZipFile) -> tuple[bytes, bytes]:
     names = archive.namelist()
+    if len({name.casefold() for name in names}) != len(names):
+        raise CandidateWheelError("Wheel contains duplicate or case-aliased members.")
     metadata_names = [name for name in names if name.endswith(".dist-info/METADATA")]
     entry_names = [name for name in names if name.endswith(".dist-info/entry_points.txt")]
     if len(metadata_names) != 1:
@@ -435,29 +449,14 @@ def _wheel_metadata(archive: zipfile.ZipFile) -> tuple[bytes, bytes]:
         raise CandidateWheelError(
             "candidate wheel must contain exactly one entry_points.txt file."
         )
-    return archive.read(metadata_names[0]), archive.read(entry_names[0])
-
-
-def _parse_console_scripts(data: bytes) -> tuple[tuple[str, str], ...]:
-    try:
-        text = data.decode("utf-8")
-    except UnicodeDecodeError as error:
-        raise CandidateWheelError("entry_points.txt must be UTF-8.") from error
-    current_group: str | None = None
-    scripts: dict[str, str] = {}
-    for raw_line in text.splitlines():
-        line = raw_line.strip()
-        if not line or line.startswith("#"):
-            continue
-        if line.startswith("[") and line.endswith("]"):
-            current_group = line[1:-1]
-            continue
-        if current_group != "console_scripts" or "=" not in line:
-            continue
-        name, target = (part.strip() for part in line.split("=", maxsplit=1))
-        if name:
-            scripts[name] = target
-    return tuple(sorted(scripts.items()))
+    if metadata_names[0].split("/")[:-1] != entry_names[0].split("/")[:-1]:
+        raise CandidateWheelError("Wheel metadata and entry points have different owners.")
+    data = archive.read(metadata_names[0])
+    headers = message_from_bytes(data)
+    for key in ("Name", "Version", "Requires-Python"):
+        if len(headers.get_all(key, [])) > 1:
+            raise CandidateWheelError(f"Duplicate wheel metadata header {key}.")
+    return data, archive.read(entry_names[0])
 
 
 def inspect_candidate_wheel(
@@ -480,6 +479,31 @@ def inspect_candidate_wheel(
         with zipfile.ZipFile(candidate) as archive:
             metadata_bytes, entry_points = _wheel_metadata(archive)
             names = set(archive.namelist())
+            if expected_version == V5_VERSION:
+                required = {
+                    "pds_core/enrollment_history.py", "pds_core/_enrollment_history.py",
+                    "pds_core/_enrollment_history_storage.py", "pds_core/roster_edits.py",
+                    "pds_core/classroom_menu_enrollment_history.py",
+                    "pds_core/reviewed_roster.py",
+                    "pds_core/cli.py", "pds_core/core_menu.py",
+                    "pds_core/publication_records.py", "pds_core/publication_compatibility.py",
+                    "pds_core/academic_catalog.py", "pds_core/registry_audit.py",
+                    "pds_core/publication_storage.py", "pds_core/registry_services.py",
+                    "pds_core/teacher_commands.py", "pds_core/teacher_menus.py",
+                    "pds_core/notes_service.py", "pds_core/academic_periods.py",
+                    "pds_core/routes.py", "pds_core/classroom_entry.py",
+                }
+                if required - names:
+                    raise CandidateWheelError("Candidate lacks required enrollment or registry modules.")
+                resources = {
+                    "pds_core/starter_data/standards/" + name + "_library.json"
+                    for name in ("ap_csp_fall_2023", "njsls_clks_2020",
+                                 "njsls_csdt_2020", "njsls_ela_2023")
+                }
+                if resources != {name for name in names if name.startswith(
+                    "pds_core/starter_data/standards/"
+                ) and name.endswith(".json")}:
+                    raise CandidateWheelError("Candidate starter resources differ from the release.")
             missing = sorted(REQUIRED_CANDIDATE_FILES - names)
             if missing:
                 raise CandidateWheelError(
@@ -527,12 +551,14 @@ def inspect_candidate_wheel(
         raise CandidateWheelError(
             "candidate pds_core.__version__ does not match distribution metadata."
         )
-    scripts = dict(_parse_console_scripts(entry_points))
+    scripts = _parse_entry_point_groups(entry_points).get("console_scripts", {})
     for name, target in CORE_CONSOLE_SCRIPTS.items():
         if scripts.get(name) != target:
             raise CandidateWheelError(
                 f"candidate wheel is missing expected console script {name}."
             )
+    if expected_version == V5_VERSION and scripts != CORE_CONSOLE_SCRIPTS:
+        raise CandidateWheelError("Candidate console scripts differ from the reviewed surface.")
     return CandidateWheelIdentity(
         path=candidate,
         filename=candidate.name,
@@ -817,6 +843,7 @@ def _require_provider_group(
 def inspect_consumer_wheel(
     path: Path,
     consumer: ConsumerFixture,
+    *, exact_console: bool = False,
 ) -> ConsumerWheelIdentity:
     """Inspect an exact released consumer wheel before isolated installation."""
     wheel = path.resolve()
@@ -858,6 +885,8 @@ def inspect_consumer_wheel(
         raise CandidateWheelError(
             f"consumer wheel is missing console script {consumer.console_script}."
         )
+    if exact_console and console_scripts != {consumer.console_script: f"{consumer.import_name}.cli:main"}:
+        raise CandidateWheelError("Consumer console script target differs from the fixture.")
 
     routing_target = _require_provider_group(
         groups,

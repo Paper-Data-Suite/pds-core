@@ -48,4 +48,4 @@ def test_v066_compatibility_matrix_preserved_historically() -> None:
     assert (ROOT / "tests/fixtures/released_consumers/v3/manifest.json").is_file()
     with (ROOT / "pyproject.toml").open("rb") as stream:
         metadata = tomllib.load(stream)
-    assert metadata["project"]["version"] == "0.6.7"
+    assert metadata["project"]["version"] == "0.6.8"

@@ -1,5 +1,6 @@
 """D1 adversarial qualification: synthetic data only, no live workspaces."""
 from __future__ import annotations
+from tests.external_drift import external_roster, external_metadata
 
 import csv
 import os
@@ -16,7 +17,7 @@ import pds_core.enrollment_history as history
 import pds_core._enrollment_history_storage as storage
 from pds_core._enrollment_history import EnrollmentHistoryError, record_bytes, record_digest
 from pds_core._roster_write_lock import RosterWriteLockConflictError, roster_write_lock_path
-from pds_core.class_metadata import create_class_metadata, write_class_metadata_for_class
+from pds_core.class_metadata import create_class_metadata
 from pds_core.classes import load_class_roster, write_class_roster
 from pds_core.roster_edits import StudentRosterChange, StudentRosterEditValidationError
 from pds_core.rosters import Roster, _write_roster_unlocked, create_roster, write_roster
@@ -178,14 +179,14 @@ def test_legacy_pair_scope_change_never_adopts_old_history(tmp_path: Path, order
     metadata = create_class_metadata(CLASS, "2027-2028",
                                      created_at=review.baseline.scope.class_created_at)
     if order == "metadata_first":
-        write_class_metadata_for_class(tmp_path, metadata, overwrite=True)
+        external_metadata(tmp_path, metadata)
         assert query(tmp_path).current_presence is None
         assert history.query_enrollment_membership(tmp_path, CLASS, "2027-2028", "s2").status == "conflicted"
-        write_class_roster(tmp_path, roster("s3"), overwrite=True)
+        external_roster(tmp_path, roster("s3"))
     else:
-        write_class_roster(tmp_path, roster("s3"), overwrite=True)
+        external_roster(tmp_path, roster("s3"))
         assert query(tmp_path).status == "conflicted"
-        write_class_metadata_for_class(tmp_path, metadata, overwrite=True)
+        external_metadata(tmp_path, metadata)
     before = snapshot(tmp_path)
     with pytest.raises(EnrollmentHistoryError):
         history.plan_enrollment_baseline(tmp_path, CLASS, "2027-2028")
@@ -201,7 +202,7 @@ def test_same_year_new_incarnation_and_read_only_conflict(tmp_path: Path) -> Non
     establish(tmp_path)
     metadata = create_class_metadata(CLASS, YEAR,
                                      created_at=datetime(2026, 10, 1, tzinfo=timezone.utc))
-    write_class_metadata_for_class(tmp_path, metadata, overwrite=True)
+    external_metadata(tmp_path, metadata)
     before = snapshot(tmp_path)
     result = query(tmp_path)
     assert result.status == "conflicted" and result.current_presence is True

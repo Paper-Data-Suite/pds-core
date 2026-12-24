@@ -11,6 +11,8 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import Literal, Mapping, TypeAlias
 
+from pds_core._enrollment_history import EnrollmentHistoryError
+from pds_core._enrollment_history_storage import require_history_absent_locked
 from pds_core._roster_write_lock import (
     RosterWriteLockConflictError,
     RosterWriteLockError,
@@ -475,6 +477,7 @@ def commit_student_roster_edit(
     expected_current_state_token: str,
     expected_candidate_state_token: str,
     confirmed: bool,
+    require_history_absent: bool = False,
 ) -> StudentRosterEditCommitResult:
     """Commit only the reviewed single-student change under the roster lock."""
     if confirmed is not True:
@@ -501,6 +504,15 @@ def commit_student_roster_edit(
 
     try:
         with acquire_roster_write_lock(path):
+            # Retained keyword cannot authorize an unreviewed tracked save.
+            try:
+                require_history_absent_locked(root, class_id)
+            except EnrollmentHistoryError as error:
+                raise StudentRosterEditConflictError(
+                    "Cannot confirm enrollment history is absent. "
+                    "Review enrollment history in Classroom before editing.",
+                    reason="history_conflict",
+                ) from error
             # Re-read under the same lock used by all canonical roster writers.
             _validated_scope(root, class_id)
             preview, candidate = _plan(

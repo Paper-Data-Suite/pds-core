@@ -3,10 +3,16 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import importlib
 import importlib.metadata
+import importlib.util
+import inspect
 import json
 import re
+import sys
+import sysconfig
+import zipfile
 from pathlib import Path
 from typing import Final, cast
 
@@ -90,8 +96,72 @@ def _provider_probe(
     return "valid"
 
 
+def _verify_payload(wheel: Path, digest: str, package: str, site: Path) -> Path:
+    """Compare actual installed bytes with the authenticated pure Python wheel."""
+    with wheel.open("rb") as stream:
+        _require(hashlib.file_digest(stream, "sha256").hexdigest() == digest,
+                 "Wheel identity changed.")
+        stream.seek(0)
+        with zipfile.ZipFile(stream) as archive:
+            expected: set[str] = set()
+            for item in archive.infolist():
+                name = item.filename
+                if item.is_dir():
+                    continue
+                if name.startswith(package + "/"):
+                    expected.add(name)
+                elif not name.endswith((".dist-info/METADATA", ".dist-info/entry_points.txt")):
+                    continue
+                path = site / name
+                _require(path.resolve(strict=True).is_relative_to(site), "Installed file escaped site.")
+                _require(path.read_bytes() == archive.read(item), "Installed payload differs from wheel.")
+    actual = {
+        path.relative_to(site).as_posix() for path in (site / package).rglob("*")
+        if path.is_file() and "__pycache__" not in path.parts
+    }
+    _require(package + "/__init__.py" in expected and actual == expected,
+             "Installed package inventory differs from wheel.")
+    return site / package / "__init__.py"
+
+
+def _writer_surface(module: object) -> str:
+    """Report the opt-in writer separately from legacy enrollment support."""
+    version = getattr(module, "REVIEWED_ROSTER_VERSION", None)
+    _require(type(version) is int and version == 1, "Unsupported reviewed roster version.")
+    review = getattr(module, "RosterReview", None)
+    _require(all(isinstance(getattr(review, key, None), property) for key in (
+        "would_write", "row_order_changed", "columns_changed",
+    )), "Missing reviewed order indicators.")
+    plan = inspect.signature(getattr(module, "plan_reviewed_roster"))
+    commit = inspect.signature(getattr(module, "commit_reviewed_roster"))
+    plan.bind(None, None, None, None)
+    commit.bind(None, None, None, None, None, confirmed=True)
+    confirmation = commit.parameters["confirmed"]
+    _require(confirmation.kind == inspect.Parameter.KEYWORD_ONLY
+             and confirmation.default is inspect.Parameter.empty,
+             "Writer requires explicit keyword-only confirmation.")
+    return "v1_order_review"
+
+
 def run_probe(args: argparse.Namespace) -> dict[str, object]:
     """Run installed public-contract checks and return path-free evidence."""
+    identities: dict[str, str] = {}
+    control = (args.core_version == "0.6.7" and args.core_sha256 ==
+               "f2e6cc3ce38683a9eb574782a6f61369be0f237ed4d19dd3e6a3fd55596dd0dd")
+    if args.core_version == "0.6.8" or control:
+        _require(sys.prefix != sys.base_prefix and bool(sys.flags.isolated),
+                 "Expected isolated installed interpreter.")
+        site = Path(sysconfig.get_path("purelib")).resolve(strict=True)
+        _require(site.is_relative_to(Path(sys.prefix).resolve()), "Unexpected installation site.")
+        core_init = _verify_payload(args.core_wheel, args.core_sha256, "pds_core", site)
+        consumer_init = _verify_payload(
+            args.consumer_wheel, args.consumer_sha256, args.import_name, site,
+        )
+        for name, expected in (("pds_core", core_init), (args.import_name, consumer_init)):
+            spec = importlib.util.find_spec(name)
+            _require(spec is not None and spec.origin is not None
+                     and Path(spec.origin).resolve() == expected, "Unexpected package origin.")
+        identities = {"core_sha256": args.core_sha256, "consumer_sha256": args.consumer_sha256}
     import pds_core
 
     forbidden_root = args.forbidden_root.resolve()
@@ -104,6 +174,25 @@ def run_probe(args: argparse.Namespace) -> dict[str, object]:
         "installed pds_core.__version__ mismatch.",
     )
     _outside_checkout(pds_core.__file__, forbidden_root, "pds_core")
+    if control:
+        for module in ("enrollment_history", "reviewed_roster"):
+            _require(importlib.util.find_spec("pds_core." + module) is None, "Unexpected control API.")
+        identities.update(enrollment="absent", reviewed_roster="absent")
+    elif identities:
+        from pds_core import enrollment_history
+        for operation in ("query_enrollment_membership", "plan_enrollment_import",
+                          "commit_enrollment_import", "plan_enrollment_edit",
+                          "commit_enrollment_edit", "plan_enrollment_recovery",
+                          "cleanup_enrollment_recovery", "commit_enrollment_baseline",
+                          "plan_enrollment_baseline", "commit_enrollment_rebaseline"):
+            _require(callable(getattr(enrollment_history, operation, None)),
+                     "Missing enrollment service.")
+        identities["enrollment"] = "available"
+        identities["reviewed_roster"] = "absent"
+        if importlib.util.find_spec("pds_core.reviewed_roster") is not None:
+            identities["reviewed_roster"] = _writer_surface(
+                importlib.import_module("pds_core.reviewed_roster")
+            )
 
     consumer_module = importlib.import_module(args.import_name)
     _require(
@@ -126,6 +215,7 @@ def run_probe(args: argparse.Namespace) -> dict[str, object]:
         )
 
     return {
+        **identities,
         "component_id": args.component_id,
         "consumer_version": args.version,
         "core_version": args.core_version,
@@ -138,6 +228,10 @@ def run_probe(args: argparse.Namespace) -> dict[str, object]:
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--core-version", required=True)
+    parser.add_argument("--core-wheel", type=Path)
+    parser.add_argument("--consumer-wheel", type=Path)
+    parser.add_argument("--core-sha256")
+    parser.add_argument("--consumer-sha256")
     parser.add_argument("--component-id", required=True)
     parser.add_argument("--distribution", required=True)
     parser.add_argument("--version", required=True)

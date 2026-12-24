@@ -4,8 +4,11 @@ from __future__ import annotations
 
 import argparse
 from datetime import date, datetime
+from pathlib import Path
 import re
 from typing import Any
+
+from pds_core.cli_support.reviewed_roster import handle_review
 
 from pds_core.academic_periods import (
     ACADEMIC_PERIOD_LIFECYCLES,
@@ -248,12 +251,23 @@ def _add_roster_parser(subparsers: argparse._SubParsersAction[Any]) -> None:
         "roster",
         help="Guarded full-roster imports and individual-student edits.",
         description=(
-            "Preview changes before committing. Full imports use import-preview "
+            "Use review for an existing active class with or without history. "
+            "For legacy roster-only workflows full imports use import-preview "
             "and import-commit; individual edits use student-preview and "
             "student-commit. Commit requires both reviewed state tokens."
         ),
     )
     roster_subparsers = roster.add_subparsers(dest="roster_command")
+    review = roster_subparsers.add_parser(
+        "review", help="Review and confirm an existing active roster in this session.",
+    )
+    review.add_argument("class_id", type=_identifier)
+    review.add_argument("--year", required=True)
+    source = review.add_mutually_exclusive_group(required=True)
+    source.add_argument("--candidate-csv", type=Path)
+    source.add_argument("--change-file", type=Path)
+    _format(review)
+    review.set_defaults(handler=handle_review)
 
     preview = roster_subparsers.add_parser(
         "import-preview",
@@ -384,7 +398,7 @@ def _add_academic_parser(subparsers: argparse._SubParsersAction[Any]) -> None:
     publications = list_subparsers.add_parser("publications")
     publications.add_argument("--school-year", type=_school_year)
     _work_filters(publications)
-    publications.add_argument("--publication-kind", choices=("academic_result_set", "intervention_record_set"))
+    publications.add_argument("--publication-kind", choices=("academic_result_set", "intervention_record_set", "academic_evidence_set"))
     publications.add_argument("--capability", choices=tuple(sorted(PUBLICATION_CAPABILITIES)))
     publications.add_argument("--manifest-contract-version", type=_identifier)
     publications.add_argument("--source-contract-version", type=_identifier)
@@ -399,7 +413,7 @@ def _add_academic_parser(subparsers: argparse._SubParsersAction[Any]) -> None:
     withdrawals = list_subparsers.add_parser("withdrawals")
     withdrawals.add_argument("--school-year", type=_school_year)
     _work_filters(withdrawals)
-    withdrawals.add_argument("--publication-kind", choices=("academic_result_set", "intervention_record_set"))
+    withdrawals.add_argument("--publication-kind", choices=("academic_result_set", "intervention_record_set", "academic_evidence_set"))
     withdrawals.add_argument("--published-at-or-after", type=_aware_datetime)
     withdrawals.add_argument("--published-before", type=_aware_datetime)
     _page(withdrawals)

@@ -27,6 +27,41 @@ from scripts.released_consumer_compatibility import (
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURE = ROOT / "tests" / "fixtures" / "released_consumers" / "v1" / "manifest.json"
+V5 = FIXTURE.parent.parent / "v5" / "manifest.json"
+
+
+def test_issue258_seven_consumers() -> None:
+    fixture = load_compatibility_fixture(V5)
+    assert fixture.candidate_core_version == "0.6.8"
+    rows = fixture.by_component_id()
+    assert frozenset(rows) == REQUIRED_CONSUMERS | {"portia"}
+    assert rows["paper_data_suite"].version == "0.2.0"
+    assert rows["portia"].release.sha256 == (
+        "7ae545e62740b4411736fc55e572a86384ed8714f1f65346d65e36a7943f3550"
+    )
+    assert rows["portia"].console_script == "portia"
+    assert all(row.release.sha256 for row in fixture.consumers)
+    assert all(Version("0.6.8") in Requirement(row.core_requirement).specifier
+               for row in fixture.consumers)
+
+
+@pytest.mark.parametrize("case", ["missing", "unpinned", "legacy"])
+def test_issue258_rejects_wrong_matrix(tmp_path: Path, case: str) -> None:
+    payload = json.loads(V5.read_text(encoding="utf-8"))
+    rows = payload["consumers"]
+    if case == "missing":
+        payload["consumers"] = [row for row in rows if row["component_id"] != "portia"]
+        reason = "plus Portia"
+    elif case == "unpinned":
+        rows[0]["release"]["sha256"] = None
+        reason = "pinned consumer digests"
+    else:
+        payload["candidate_core_version"] = "0.6.7"
+        reason = "exactly ScoreForm"
+    path = tmp_path / "manifest.json"
+    path.write_text(json.dumps(payload), encoding="utf-8")
+    with pytest.raises(CompatibilityFixtureError, match=reason):
+        load_compatibility_fixture(path)
 
 
 def _fixture_payload(tmp_path: Path) -> tuple[Path, dict[str, object]]:

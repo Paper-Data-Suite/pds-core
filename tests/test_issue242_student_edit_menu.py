@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-import pds_core.roster_edits as service
+import pds_core.reviewed_roster as service
 import pds_core.teacher_menus as menus
 from pds_core.class_metadata import (
     create_class_metadata,
@@ -300,12 +300,9 @@ def test_write_failure_receipt(
     monkeypatch.setattr(service, "_write_roster_unlocked", fail)
     result, _, err = _invoke(root, monkeypatch, _edit("period", "3", "DONE", "C"))
     assert result.exit is TeacherMenuExit.FAILED
-    assert result.durability is (
-        TeacherDurability.INDETERMINATE if published else TeacherDurability.NO_CHANGE
-    )
-    assert result.change_scopes == (
-        frozenset({TeacherChangeScope.ROSTER}) if published else frozenset()
-    )
+    # An exception from the writer cannot prove that no replacement occurred.
+    assert result.durability is TeacherDurability.INDETERMINATE
+    assert result.change_scopes == frozenset({TeacherChangeScope.ROSTER})
     assert "private injected detail" not in err
     assert "before retry" in err
     if published:

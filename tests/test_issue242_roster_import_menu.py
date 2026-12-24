@@ -142,7 +142,7 @@ def test_first_import_preserves_leading_zero_and_optional_field(
     assert err == ""
 
 
-def test_mixed_import_requires_all_pages_and_preserves_producer_data(
+def test_update_requires_all_pages_and_preserves_producer_data(
     root: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -158,20 +158,59 @@ def test_mixed_import_requires_all_pages_and_preserves_producer_data(
     )
     artifact = class_dir(root, CLASS) / "producer-work.txt"
     artifact.write_text("historical", encoding="utf-8")
-    path = _csv(root, [_row("0007", note="new"), _row("0009", note="added")])
+    path = _csv(root, [_row("0007", note="new"), _row("0008", note="preserve historical work")])
     result, out, err = _invoke(root, monkeypatch, _go(path, "N", "C"))
     assert result.exit is TeacherMenuExit.BACK
     assert result.durability is TeacherDurability.COMMITTED
-    assert "Added: 1; changed: 1; removed: 1" in out
+    assert "Added: 0; changed: 1; removed: 0" in out
     assert "CHANGE before" in out and "CHANGE after" in out
-    assert "REMOVE" in out and "0008" in out
+    assert "0008" in out
     assert "page 2/2" in out
     assert artifact.read_text(encoding="utf-8") == "historical"
     assert [s.student_id for s in load_class_roster(root, CLASS).students] == [
         "0007",
-        "0009",
+        "0008",
     ]
     assert err == ""
+
+
+@pytest.mark.parametrize("drift", ["none", "target", "input"])
+def test_tracked_reorder(root: Path, monkeypatch: pytest.MonkeyPatch, drift: str) -> None:
+    from pds_core.enrollment_history import commit_enrollment_baseline, plan_enrollment_baseline
+    from pds_core.reviewed_roster import plan_reviewed_roster
+    from tests.witness_issue261_exact import change_bytes
+
+    rows = [_row("0007"), _row("0008")]
+    canonical = write_class_roster(root, create_roster(CLASS, rows))
+    head = commit_enrollment_baseline(plan_enrollment_baseline(root, CLASS, YEAR), confirmed=True, verified_local_admin=True)
+    path = _csv(root, rows[::-1])
+
+    def intervene() -> None:
+        if drift != "none":
+            change_bytes(path if drift == "input" else canonical)
+
+    result, out, err = _invoke(root, monkeypatch, _go(path, "C"), before_confirm=intervene)
+    assert "Row order changed: True" in out
+    current = load_class_roster(root, CLASS)
+    review = plan_reviewed_roster(root, CLASS, YEAR, current)
+    if drift == "none":
+        assert result.durability is TeacherDurability.COMMITTED and not err
+        assert current.students[0].student_id == "0008"
+        assert review.baseline.history_head != head.history_head
+    else:
+        assert result.exit is TeacherMenuExit.FAILED and err
+        assert current.students[0].student_id == "0007"
+        assert review.baseline.history_head == head.history_head
+
+
+def test_mixed_import_refused(root: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    canonical = write_class_roster(root, create_roster(CLASS, [_row("0007")]))
+    before = canonical.read_bytes()
+    path = _csv(root, [_row("0008")])
+    result, _, err = _invoke(root, monkeypatch, _go(path, "C"))
+    assert result.exit is TeacherMenuExit.FAILED
+    assert "additions and removals" in err
+    assert canonical.read_bytes() == before
 
 
 def test_early_confirm_cannot_skip_review_pages(

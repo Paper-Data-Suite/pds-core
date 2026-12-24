@@ -349,6 +349,16 @@ def cleanup_abandoned_preparation_locked(root: str | Path, record: EnrollmentRec
     if read_history(root, record.scope) != HistoryInventory(history.records, abandoned=history.abandoned):
         raise EnrollmentHistoryError("Recovery cleanup verification failed.")
 
+def require_history_absent_locked(root: str | Path, class_id: str) -> None:
+    """Require a verifiably absent ledger while holding the roster writer lock."""
+    workspace = Path(root).absolute()
+    target = class_dir(workspace, class_id)
+    for directory in (workspace, target.parent, target):
+        _directory(directory, required=True)
+    if _status(target / _HISTORY_DIRECTORY) is not None:
+        raise EnrollmentHistoryError("Enrollment history is present.")
+
+
 def history_path_present(root: str | Path, class_id: str) -> bool:
     """Detect ledger presence (including invalid entries); never follow links."""
     validate_identifier(class_id, "class_id")

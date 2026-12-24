@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from pds_core.publication_compatibility import PublicationProducerProfile
+
 import hmac
 import re
 import uuid
@@ -155,6 +157,7 @@ class PublicationManifestRequest:
     manifest_path: str
     academic_work_registration_revision: int | None
     expected_manifest_digest: str | None = None
+    evidence_activation: PublicationProducerProfile | None = None
 
     def __post_init__(self) -> None:
         if self.expected_manifest_digest is not None:
@@ -309,6 +312,10 @@ def publish_manifest_revision(
     request: PublicationManifestRequest,
 ) -> PublicationServiceResult:
     request = _publication_request(request)
+    if request.publication_kind == "academic_evidence_set":
+        if request.evidence_activation is None or request.expected_manifest_digest is None:
+            raise RegistryServiceConflictError("Explicit evidence activation and digest required.")
+        _validate_academic_registration(workspace_root, request)
     digest = _manifest_digest(workspace_root, request)
     series = _load_series(workspace_root, request)
     replay = _reconcile_logical_revision(
@@ -331,6 +338,10 @@ def supersede_manifest_revision(
     expected_current_publication_id: str,
 ) -> PublicationServiceResult:
     request = _publication_request(request)
+    if request.publication_kind == "academic_evidence_set":
+        if request.evidence_activation is None or request.expected_manifest_digest is None:
+            raise RegistryServiceConflictError("Explicit evidence activation and digest required.")
+        _validate_academic_registration(workspace_root, request)
     expected = _publication_id(expected_current_publication_id, "expected_current_publication_id")
     digest = _manifest_digest(workspace_root, request)
     series = _load_series(workspace_root, request)
@@ -889,6 +900,15 @@ def _reconcile_logical_revision(
         raise RegistryServiceIntegrityError(
             "A Publication Record disappeared during replay reconciliation."
         ) from error
+    if record.publication_kind == "academic_evidence_set":
+        from pds_core.publication_storage import verify_current_evidence
+        if withdrawal is not None or request.evidence_activation is None:
+            raise RegistryServiceConflictError("Evidence replay is no longer eligible.")
+        try:
+            verify_current_evidence(workspace_root, record, request.evidence_activation)
+            _validate_academic_registration(workspace_root, request)
+        except (PublicationStorageError, AcademicWorkRegistrationStorageError, ValueError) as error:
+            raise RegistryServiceConflictError("Evidence replay refused.") from error
     return PublicationServiceResult(record, withdrawal, "existing")
 
 
@@ -907,7 +927,7 @@ def _series_head(series: tuple[PublicationRecord, ...]) -> PublicationRecord:
 def _validate_academic_registration(
     workspace_root: str | Path, request: PublicationManifestRequest
 ) -> None:
-    if request.publication_kind != "academic_result_set":
+    if request.publication_kind == "intervention_record_set":
         return
     current = _load_current_registration(workspace_root, request.work)
     if current is None:
@@ -917,6 +937,8 @@ def _validate_academic_registration(
         raise RegistryServiceConflictError(
             "The publication must reference the exact current registration revision."
         )
+    if request.publication_kind == "academic_evidence_set" and current.lifecycle != "active":
+        raise RegistryServiceConflictError("Active registration required for evidence.")
     if current.lifecycle == "cancelled":
         raise RegistryServiceConflictError("A cancelled Academic Work Registration cannot be published.")
 
@@ -965,7 +987,11 @@ def _create_publication(
             predecessor=predecessor,
         )
         try:
-            write_publication_record(workspace_root, candidate)
+            if candidate.publication_kind == "academic_evidence_set":
+                write_publication_record(workspace_root, candidate,
+                                         evidence_activation=request.evidence_activation)
+            else:
+                write_publication_record(workspace_root, candidate)
         except PublicationConflictError as error:
             reconciled = _reconcile_after_publication_error(
                 workspace_root, request, digest, predecessor, error

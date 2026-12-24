@@ -1,4 +1,5 @@
 """End-to-end exact membership and teacher entry regression for #256."""
+from tests.external_drift import external_roster
 from datetime import datetime, timezone
 from io import StringIO
 from pathlib import Path
@@ -6,7 +7,6 @@ from pathlib import Path
 from pds_core._enrollment_history_storage import read_history
 from pds_core._roster_write_lock import acquire_roster_write_lock
 from pds_core.classroom_menu_readonly import run_classroom_student_edit_preview
-from pds_core.classes import write_class_roster
 from pds_core.enrollment_history import (
     EnrollmentMembership, commit_enrollment_import, commit_enrollment_rebaseline,
     plan_enrollment_import, plan_enrollment_recovery, query_enrollment_membership,
@@ -38,7 +38,7 @@ def test_query_current_historical_unknown_and_gap(tmp_path: Path) -> None:
     assert historical.observed_at is not None and historical.evidence_digest is not None
     assert historical.history_head == receipt.history_head
     assert query("missing").status == "unknown"
-    write_class_roster(tmp_path, roster("s1", "s3"), overwrite=True)
+    external_roster(tmp_path, roster("s1", "s3"))
     conflict = query("s3")
     assert conflict.status == "conflicted" and conflict.current_presence is True
     assert query("s2").status == "conflicted"
@@ -75,7 +75,7 @@ def test_classroom_baseline_then_remove(tmp_path: Path) -> None:
     receipt, _, _ = run(["2", "1", "H", "B", "B", "B", "B"])
     assert receipt.durability == TeacherDurability.NO_CHANGE
     assert not (tmp_path / "classes" / CLASS / "enrollment_history").exists()
-    receipt, out, err = run(["2", "1", "H", "C"])
+    receipt, out, err = run(["2", "1", "H", "LOCAL ONLY", "C"])
     assert receipt.exit == TeacherMenuExit.BACK
     assert receipt.durability == TeacherDurability.COMMITTED and not err
     assert "Observation starts now" in out

@@ -1,0 +1,93 @@
+{
+  "schema_version": 1,
+  "request_id": "core261-a4-source-1",
+  "status": "REQUEST_ONLY",
+  "issue": "https://github.com/Paper-Data-Suite/pds-core/issues/261",
+  "source": {
+    "repository": "Paper-Data-Suite/pds-core",
+    "commit": "c064183064295770b55fa6af63627a3cd8d1e46f",
+    "tree": "a8bd1059bd2571e02048ae25bb61c517a756110b",
+    "tracked_blobs": 458,
+    "unchanged_base": "87a30fcc0bc3498778a9e4de8fb1535e168d096b",
+    "unchanged_base_blobs": 453,
+    "witness": "tests/witness_issue261_import_boundary.py",
+    "git_blob": "9f9845e8c706ba0b7b433b17c3416651ff309e23",
+    "sha256": "17e1cdd36560f680e5c50f9790215ef289dc99898325f2007c1350d1fad185db"
+  },
+  "requested_platform": "win-amd64",
+  "lab_reference_only": {
+    "repository": "Paper-Data-Suite/pds-synthetic-lab",
+    "commit": "b3822c8536c19f55dee86b647990bc610e4cec1a",
+    "boundary": "scripts/core260_boundary.py"
+  },
+  "requested_scope": "Source-test only. Use a separate Lab-reviewed contract and runner. No build, wheel, runtime substitution, sealing, installed qualification or release.",
+  "custody": [
+    "Authenticate pinned source, Lab controller, interpreter and dev environment before import. Verify unchanged official and sealed inventories before and after.",
+    "Provide a fresh marked fictional context per node, with isolated working directory, source, profile, temp and caches under an explicit non-sync root. Keep the guard workspace empty. No real profiles or normal checkout.",
+    "Use a fixed node allowlist, disable plugin autoload, isolate imports and verify their origins. No production access, even read-only. Abort on any custody ambiguity.",
+    "Preserve individual results, failure details and digests in Lab custody. Do not rerun a failed context or mutate any prior registration."
+  ],
+  "cases": [
+    {
+      "node": "tests/witness_issue261_import_boundary.py::test_write_at_lock_boundary[control-cli-import]",
+      "scenario": "control",
+      "route": "cli",
+      "operation": "import"
+    },
+    {
+      "node": "tests/witness_issue261_import_boundary.py::test_write_at_lock_boundary[control-cli-remove]",
+      "scenario": "control",
+      "route": "cli",
+      "operation": "remove"
+    },
+    {
+      "node": "tests/witness_issue261_import_boundary.py::test_write_at_lock_boundary[control-menu-import]",
+      "scenario": "control",
+      "route": "menu",
+      "operation": "import"
+    },
+    {
+      "node": "tests/witness_issue261_import_boundary.py::test_write_at_lock_boundary[control-menu-remove]",
+      "scenario": "control",
+      "route": "menu",
+      "operation": "remove"
+    },
+    {
+      "node": "tests/witness_issue261_import_boundary.py::test_write_at_lock_boundary[baseline-cli-import]",
+      "scenario": "baseline",
+      "route": "cli",
+      "operation": "import"
+    },
+    {
+      "node": "tests/witness_issue261_import_boundary.py::test_write_at_lock_boundary[baseline-cli-remove]",
+      "scenario": "baseline",
+      "route": "cli",
+      "operation": "remove"
+    },
+    {
+      "node": "tests/witness_issue261_import_boundary.py::test_write_at_lock_boundary[baseline-menu-import]",
+      "scenario": "baseline",
+      "route": "menu",
+      "operation": "import"
+    },
+    {
+      "node": "tests/witness_issue261_import_boundary.py::test_write_at_lock_boundary[baseline-menu-remove]",
+      "scenario": "baseline",
+      "route": "menu",
+      "operation": "remove"
+    }
+  ],
+  "oracle": {
+    "control": "Untracked removal succeeds. Only the roster changes to exact candidate bytes. 1001 current, 1002 unknown, history not established.",
+    "baseline": "Baseline commits before the legacy lock. Correct refusal preserves every post-baseline file and both current memberships with coherent history.",
+    "reproduction": "Only an explicit final assertion that the stale write succeeded with exact candidate bytes, unchanged ledger and both queries conflicted constitutes the targeted failure. Retain this as a failed test.",
+    "invalid": "A missing hook, unexpected outcome, skipped case, other assertion, fixture, collection or custody failure provides no evidence of the targeted race."
+  },
+  "requested_receipt": [
+    "source commit and tree",
+    "Lab revision and contract digest",
+    "architecture, interpreter, dependencies and import origins",
+    "per-node context and run IDs, exit status and assertion location",
+    "inventory changes, guard checks and evidence digests"
+  ]
+}
