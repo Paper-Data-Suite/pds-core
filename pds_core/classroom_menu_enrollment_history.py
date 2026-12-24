@@ -15,7 +15,7 @@ from pds_core.enrollment_history import (
     EnrollmentReview,
     _observe,
     cleanup_enrollment_recovery,
-    commit_enrollment_baseline,
+    _establish_in_locked_year,
     commit_enrollment_rebaseline,
     plan_enrollment_baseline,
     plan_enrollment_recovery,
@@ -97,7 +97,7 @@ class _HistoryFlow(_ImportFlow):
                 if _context(self.root, self.class_id, self.year) != context:
                     raise _Refusal("Class or school year changed; review again.")
                 if operation == "establish":
-                    commit_enrollment_baseline(review, confirmed=True, verified_local_admin=True)
+                    _establish_in_locked_year(review)
                 elif operation == "cleanup":
                     cleanup_enrollment_recovery(review, confirmed=True)
                 else:

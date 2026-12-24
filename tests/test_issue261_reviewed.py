@@ -31,7 +31,9 @@ def test_baseline_at_lock(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> No
     def competing_writer(target: Path) -> Iterator[None]:
         assert target == path
         baseline = history.plan_enrollment_baseline(tmp_path, CLASS, YEAR)
-        history.commit_enrollment_baseline(baseline, confirmed=True, verified_local_admin=True)
+        # The reviewed writer holds the year lock here. Simulate the menu's
+        # already-locked publication at the original roster contention point.
+        history._establish_in_locked_year(baseline)
         intervention.update(snapshot(tmp_path))
         del intervention[tmp_path / ".school-year.write.lock"]
         with acquire_roster_write_lock(target):

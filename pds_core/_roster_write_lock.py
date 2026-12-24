@@ -15,6 +15,35 @@ class RosterWriteLockConflictError(RosterWriteLockError):
     """Raised when another canonical roster writer already holds the lock."""
 
 
+def _reject_history_destination(path: Path) -> None:
+    """Reserve the entire class ledger, including missing descendants and aliases."""
+    def reserved(candidate: Path) -> bool:
+        return any(
+            part.name.partition(":")[0].rstrip(" .").casefold() == "enrollment_history"
+            and part.parent.parent.name.rstrip(" .").casefold() == "classes"
+            for part in (candidate, *candidate.parents)
+        )
+
+    absolute = path.absolute()
+    if reserved(absolute):
+        raise RosterWriteLockError("Enrollment history is a reserved destination.")
+    # Resolve even a missing leaf via its closest existing ancestor. Never
+    # interpret a permission error or redirect loop as proof of absence.
+    for part in (absolute, *absolute.parents):
+        try:
+            resolved = part.resolve(strict=True)
+        except FileNotFoundError:
+            continue
+        except (OSError, RuntimeError) as error:
+            raise RosterWriteLockError("Cannot verify writer destination.") from error
+        if reserved(resolved.joinpath(absolute.relative_to(part))):
+            raise RosterWriteLockError("Enrollment history is a reserved destination.")
+        if part != absolute:
+            return
+        # Even an existing leaf can redirect out of a ledger. Its parent
+        # determines where the lock and temporary file would be created.
+
+
 def guard_class_destination(path: Path) -> None:
     """Check the actual containing directory under its roster lock, including aliases."""
     try:
@@ -56,6 +85,7 @@ def acquire_roster_write_lock(
     directory before acquiring the lock.
     """
     target_path = Path(roster_path)
+    _reject_history_destination(target_path)
     target_dir = target_path.parent
     lock_path = roster_write_lock_path(target_path)
 

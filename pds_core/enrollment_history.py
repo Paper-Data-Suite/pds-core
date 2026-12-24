@@ -214,9 +214,20 @@ def commit_enrollment_baseline(
 ) -> EnrollmentCommitReceipt:
     """Establish only the explicitly reviewed current observation."""
     _require_confirmation(confirmed)
-    root, path = _validated_scope(review.workspace_root, review.scope.class_id)
     if verified_local_admin is not True:
         raise EnrollmentHistoryError("Verify exclusive local administration before activation.")
+    from pds_core.classroom_school_year_commit import SchoolYearCommitError, _local_year_lock
+    root, _ = _validated_scope(review.workspace_root, review.scope.class_id)
+    try:
+        with _local_year_lock(root):
+            return _establish_in_locked_year(review)
+    except SchoolYearCommitError as error:
+        raise EnrollmentHistoryError("Cannot lock the school year for establishment.") from error
+
+
+def _establish_in_locked_year(review: EnrollmentReview) -> EnrollmentCommitReceipt:
+    """Caller has confirmed local administration and holds the year lock."""
+    root, path = _validated_scope(review.workspace_root, review.scope.class_id)
     with acquire_roster_write_lock(path):
         from pds_core.reviewed_roster import _inspect
         from pds_core.school_years import get_active_school_year
