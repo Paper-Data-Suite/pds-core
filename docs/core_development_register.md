@@ -1,5 +1,19 @@
 # Core development and independent review register
 
+## 0.6.8 corrected rehearsal · 2026-12-24
+
+**Hold for a new native ARM64 run and owner review.** The [review record, receipts and Surface command](https://github.com/Paper-Data-Suite/pds-core/blob/1894f4cace14afe1b49cfc391b5b3e3d49a9ec0c/docs/issue258_corrected_rehearsal.md) supersede the earlier qualification for this candidate. All prior results remain attached to their original bytes. No merge, tag, publication, hosted CI, deployment or downstream change.
+
+Frozen inputs are #261 `7ea142dac39a68dd1a27df42eae2520627981159`, #257 `3b52cc73fdf031c1391d53256e92bea2f86a2327` and #258 `1ddacea2f6d0a632683c03abadbc1cb99108d35a` over `87a30fcc0bc3498778a9e4de8fb1535e168d096b`. A fresh full GitHub clone using #258 tooling at `1894f4cace14afe1b49cfc391b5b3e3d49a9ec0c` recreated tree `f1e8ffadfc4c8b8eda5f275e8f642dbf567c6e29` and reproduced all three SHA-256 values with staged pinned dependencies.
+
+- Wheel `b4fb914d4feb224a7f3c0a8e9f9f99a5049cd89354a4c0560a7a29a48f78549e`
+- Normalized sdist `f1eec2470eddb79b2ac659d43c667ad11fd881a5805bd4955bc8880852585895`
+- Core068-Surface.pyz `0874753212e4e4c7714c18dc6eb2d69b77ab49c4c08c5d148e213d04413ed12e`
+
+The old integration failed 12 of 16 regression cases. The corrected focused suite passed 20. Both public writers now refuse ledger destinations before filesystem changes. Baseline publication and readback hold year then roster locks, including actual menu paths. Both close orderings and cleanup passed. #257 retains the approved scope.
+
+Claw passed 4,139 source tests. All 24 Windows skips passed by matching identity in Debian. Native junction, recovery, static checks, strict archive checks, clean installs and all 115 runtime file comparisons passed. AMD64 run Core068-results-uz8dcghn passed 18/18 stages, 160 installed tests without skips and seven released consumer comparisons against seven stable controls, including expected Suite pin refusal. Its raw sdist digest remains in the receipt. The normalized sdist passed separately. Core068-results-kjtrr766 records the final ARM64 bundle refusing AMD64. Native Surface acceptance is pending.
+
 ## 0.6.8 local integration rehearsal · 2026-12-23
 
 Local branch `local-core-068-rehearsal` built clean archive `bfb0bd1309ff4eb07c42acbf075ce33e4b3e43a1`, tree `a20729a5de7c23e2fed65d374519ba0ac62d3683`. The archive combines #261 e1ea418, #257 4597d4e and #258 3ca56fc with candidate version declarations, release verification, earlier refusal of unverified administration, explicit alias resolution and bounded manifest errors. Follow-up tooling 9c05834 adds installed probes only. No main merge, release tag, hosted CI or deployment. Stable remains 0.6.7. The following evidence belongs to these exact local bytes.
