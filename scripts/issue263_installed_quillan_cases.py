@@ -105,7 +105,7 @@ menu: Any = import_module('quillan.menu')
 MenuSessionContext: Any = import_module('quillan.menu_context').MenuSessionContext
 
 for package, expected_version, module in (
-    ("pds-core", "0.6.8", pds_core),
+    ("pds-core", "0.6.9", pds_core),
     ("quillan", "0.11.0", quillan),
 ):
     if version(package) != expected_version or module.__file__ is None:
