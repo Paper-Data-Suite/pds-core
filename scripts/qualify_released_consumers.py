@@ -31,8 +31,7 @@ from scripts.released_consumer_compatibility import (  # noqa: E402
     ConsumerFixture,
     ConsumerWheelIdentity,
     REQUIRED_CONSUMERS,
-    V5_MANIFEST_SHA256,
-    V5_VERSION,
+    STRICT_MANIFESTS,
     inspect_candidate_wheel,
     inspect_consumer_wheel,
     load_compatibility_fixture,
@@ -363,7 +362,7 @@ def _expected_probe(
     if version == "0.6.7" and core_digest == CONTROL_DIGEST:
         result.update(core_sha256=core_digest, consumer_sha256=consumer_digest,
                       enrollment="absent", reviewed_roster="absent")
-    if version == V5_VERSION:
+    if version in STRICT_MANIFESTS:
         result.update(core_sha256=core_digest, consumer_sha256=consumer_digest,
                       enrollment="available", reviewed_roster="v1_order_review")
     return result
@@ -515,9 +514,9 @@ def qualify_consumer(
         (str(candidate_wheel.resolve()), f"<candidate>/{candidate_wheel.name}"),
     )
     try:
-        if candidate_core_version == V5_VERSION or wheelhouse is not None:
+        if candidate_core_version in STRICT_MANIFESTS or wheelhouse is not None:
             if wheelhouse is None or not consumer.release.sha256:
-                raise QualificationError("v5 requires a measured offline wheelhouse.")
+                raise QualificationError("The strict fixture requires a measured offline wheelhouse.")
             wheel = wheelhouse / consumer.release.wheel
             if sha256_file(wheel) != consumer.release.sha256:
                 raise QualificationError("Staged release differs from the approved asset.")
@@ -535,7 +534,7 @@ def qualify_consumer(
         identity: ConsumerWheelIdentity = inspect_consumer_wheel(
             artifact.path,
             consumer,
-            exact_console=wheelhouse is not None or candidate_core_version == V5_VERSION,
+            exact_console=wheelhouse is not None or candidate_core_version in STRICT_MANIFESTS,
         )
         if identity.sha256 != artifact.sha256:
             raise QualificationError(
@@ -591,7 +590,7 @@ def qualify_consumer(
             cwd=execution_root,
             env=env,
             argument="--help",
-            verify_output=wheelhouse is not None or candidate_core_version == V5_VERSION,
+            verify_output=wheelhouse is not None or candidate_core_version in STRICT_MANIFESTS,
         )
         completed.append(stage)
 
@@ -602,7 +601,7 @@ def qualify_consumer(
             cwd=execution_root,
             env=env,
             argument="--version",
-            verify_output=wheelhouse is not None or candidate_core_version == V5_VERSION,
+            verify_output=wheelhouse is not None or candidate_core_version in STRICT_MANIFESTS,
         )
         if (sha256_file(candidate_wheel) != candidate_sha256
                 or sha256_file(artifact.path) != artifact.sha256):
@@ -630,14 +629,15 @@ def qualify_consumer(
     )
 
 
-def _complete_v5_result(
+def _complete_strict_result(
     row: ConsumerFixture, observed: dict[str, object], candidate_sha256: str,
+    candidate_version: str,
 ) -> bool:
     digest = row.release.sha256
     return digest is not None and observed == _qualification_result(
         row, status="pass", artifact_sha256=digest,
         completed_probes=list(row.qualification_probes),
-        installed_probe=_expected_probe(row, V5_VERSION, candidate_sha256, digest),
+        installed_probe=_expected_probe(row, candidate_version, candidate_sha256, digest),
         failure_stage=None, failure_message=None,
     )
 
@@ -652,15 +652,15 @@ def qualification_evidence(
 ) -> bytes:
     """Serialize normalized qualification evidence deterministically."""
     passed = bool(consumers) and all(item.get("status") == "pass" for item in consumers)
-    if candidate_version == V5_VERSION:
+    if candidate_version in STRICT_MANIFESTS:
         passed = (
-            passed and fixture is not None and fixture.candidate_core_version == V5_VERSION
+            passed and fixture is not None and fixture.candidate_core_version == candidate_version
             and set(fixture.by_component_id()) == REQUIRED_CONSUMERS | {"portia"}
             and len(consumers) == len(fixture.consumers) == 7
-            and candidate_filename == f"pds_core-{V5_VERSION}-py3-none-any.whl"
+            and candidate_filename == f"pds_core-{candidate_version}-py3-none-any.whl"
             and _SHA256_RE.fullmatch(candidate_sha256) is not None
             and all(
-                _complete_v5_result(row, observed, candidate_sha256)
+                _complete_strict_result(row, observed, candidate_sha256, candidate_version)
                 for row, observed in zip(fixture.consumers, consumers, strict=True)
             )
         )
@@ -675,8 +675,8 @@ def qualification_evidence(
         "overall_status": "pass" if passed else "fail",
         "consumers": consumers,
     }
-    if candidate_version == V5_VERSION:
-        payload["fixture_sha256_lf"] = V5_MANIFEST_SHA256
+    if candidate_version in STRICT_MANIFESTS:
+        payload["fixture_sha256_lf"] = STRICT_MANIFESTS[candidate_version]
     return (
         json.dumps(
             payload,
@@ -707,17 +707,17 @@ def _run_qualification(
     wheelhouse: Path | None = None,
 ) -> int:
     fixture = load_compatibility_fixture(fixture_path)
-    strict = fixture.candidate_core_version == V5_VERSION
+    strict = fixture.candidate_core_version in STRICT_MANIFESTS
     if strict:
         if (not approved_sha256 or not _SHA256_RE.fullmatch(approved_sha256)
                 or wheelhouse is None or not wheelhouse.is_absolute() or not wheelhouse.is_dir()):
-            raise QualificationError("v5 requires an approved Core SHA-256 and offline wheelhouse.")
+            raise QualificationError("The strict fixture requires an approved Core SHA-256 and offline wheelhouse.")
         if evidence_path.exists():
             raise QualificationError("Refusing to replace existing qualification evidence.")
         if sha256_file(core_wheel) != approved_sha256:
             raise QualificationError("Candidate digest differs from admission.")
     elif wheelhouse is not None or approved_sha256 is not None:
-        raise QualificationError("Offline admission arguments require the v5 fixture.")
+        raise QualificationError("Offline admission arguments require a v5 or v6 fixture.")
     candidate = inspect_candidate_wheel(
         core_wheel,
         expected_version=fixture.candidate_core_version,
@@ -744,7 +744,7 @@ def _run_qualification(
             repository_root=repository_root,
         )
         results.append(result)
-        valid = (_complete_v5_result(consumer, result, candidate.sha256)
+        valid = (_complete_strict_result(consumer, result, candidate.sha256, candidate.version)
                  if strict else result.get("status") == "pass")
         status = "PASS" if valid else "FAIL"
         print(f"{consumer.display_name} {consumer.version}: {status}")
@@ -836,14 +836,14 @@ def main() -> int:
     )
 
     try:
-        if load_compatibility_fixture(fixture_path).candidate_core_version == V5_VERSION:
+        if load_compatibility_fixture(fixture_path).candidate_core_version in STRICT_MANIFESTS:
             if not args.work_root or not args.evidence or not args.core_sha256 or not args.wheelhouse:
                 raise QualificationError(
-                    "v5 needs explicit --work-root, --evidence, --core-sha256 and --wheelhouse."
+                    "The strict fixture needs explicit --work-root, --evidence, --core-sha256 and --wheelhouse."
                 )
             _check_offline_inputs(args.core_wheel, args.wheelhouse)
         elif args.wheelhouse or args.core_sha256:
-            raise QualificationError("Offline admission arguments require the v5 fixture.")
+            raise QualificationError("Offline admission arguments require a v5 or v6 fixture.")
         if args.work_root is not None:
             work_root = args.work_root.resolve()
             if work_root.exists() and any(work_root.iterdir()):

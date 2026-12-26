@@ -148,7 +148,7 @@ def run_probe(args: argparse.Namespace) -> dict[str, object]:
     identities: dict[str, str] = {}
     control = (args.core_version == "0.6.7" and args.core_sha256 ==
                "f2e6cc3ce38683a9eb574782a6f61369be0f237ed4d19dd3e6a3fd55596dd0dd")
-    if args.core_version == "0.6.8" or control:
+    if args.core_version in {"0.6.8", "0.6.9"} or control:
         _require(sys.prefix != sys.base_prefix and bool(sys.flags.isolated),
                  "Expected isolated installed interpreter.")
         site = Path(sysconfig.get_path("purelib")).resolve(strict=True)

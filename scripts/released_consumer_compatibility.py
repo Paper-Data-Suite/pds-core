@@ -24,8 +24,10 @@ FIXTURE_SCHEMA_VERSION: Final[str] = "1"
 EXPECTED_CORE_VERSION: Final[str] = "0.6.4"
 V5_VERSION: Final = "0.6.8"
 V5_MANIFEST_SHA256: Final = "4cc20892b48edc6bc74b17214c6c8d568169063631716812d675de1758f38877"
+V6_MANIFEST_SHA256: Final = "e5c60af7ae73b181366854589c34fdb50ee6f983ccec4e76b63565801d72475f"
+STRICT_MANIFESTS: Final = {V5_VERSION: V5_MANIFEST_SHA256, "0.6.9": V6_MANIFEST_SHA256}
 SUPPORTED_RELEASE_CANDIDATE_VERSIONS: Final[frozenset[str]] = frozenset(
-    {"0.6.4", "0.6.5", "0.6.6", "0.6.7", "0.6.8"}
+    {"0.6.4", "0.6.5", "0.6.6", "0.6.7", "0.6.8", "0.6.9"}
 )
 SOURCE_CORE_VERSION: Final[str] = "0.6.1"
 PROVISIONAL_CORE_VERSION: Final[str] = "0.6.2"
@@ -402,7 +404,7 @@ def load_compatibility_fixture(path: Path) -> CompatibilityFixture:
     )
     if candidate_version not in SUPPORTED_RELEASE_CANDIDATE_VERSIONS:
         raise CompatibilityFixtureError(
-            "fixture must target Core 0.6.4, 0.6.5, 0.6.6, 0.6.7, or 0.6.8."
+            "fixture must target Core 0.6.4, 0.6.5, 0.6.6, 0.6.7, 0.6.8, or 0.6.9."
         )
     consumers = tuple(
         _parse_consumer(item, candidate_version)
@@ -411,15 +413,16 @@ def load_compatibility_fixture(path: Path) -> CompatibilityFixture:
     ids = [item.component_id for item in consumers]
     if len(ids) != len(set(ids)):
         raise CompatibilityFixtureError("fixture contains duplicate component_id values.")
-    if candidate_version == V5_VERSION:
+    if candidate_version in STRICT_MANIFESTS:
         if frozenset(ids) != REQUIRED_CONSUMERS | {"portia"}:
             raise CompatibilityFixtureError(
-                "Core 0.6.8 requires the six historical consumers plus Portia."
+                f"Core {candidate_version} requires the six historical consumers plus Portia."
             )
         if any(item.release.sha256 is None for item in consumers):
-            raise CompatibilityFixtureError("Core 0.6.8 requires pinned consumer digests.")
-        if hashlib.sha256(source).hexdigest() != V5_MANIFEST_SHA256:
-            raise CompatibilityFixtureError("Fixture differs from the reviewed v5 manifest.")
+            raise CompatibilityFixtureError(f"Core {candidate_version} requires pinned consumer digests.")
+        if hashlib.sha256(source).hexdigest() != STRICT_MANIFESTS[candidate_version]:
+            revision = "v5" if candidate_version == V5_VERSION else "v6"
+            raise CompatibilityFixtureError(f"Fixture differs from the reviewed {revision} manifest.")
     elif frozenset(ids) != REQUIRED_CONSUMERS:
         raise CompatibilityFixtureError(
             "fixture must contain exactly ScoreForm, Quillan, Concord, Meridian, "
@@ -479,7 +482,7 @@ def inspect_candidate_wheel(
         with zipfile.ZipFile(candidate) as archive:
             metadata_bytes, entry_points = _wheel_metadata(archive)
             names = set(archive.namelist())
-            if expected_version == V5_VERSION:
+            if expected_version in STRICT_MANIFESTS:
                 required = {
                     "pds_core/enrollment_history.py", "pds_core/_enrollment_history.py",
                     "pds_core/_enrollment_history_storage.py", "pds_core/roster_edits.py",
@@ -557,7 +560,7 @@ def inspect_candidate_wheel(
             raise CandidateWheelError(
                 f"candidate wheel is missing expected console script {name}."
             )
-    if expected_version == V5_VERSION and scripts != CORE_CONSOLE_SCRIPTS:
+    if expected_version in STRICT_MANIFESTS and scripts != CORE_CONSOLE_SCRIPTS:
         raise CandidateWheelError("Candidate console scripts differ from the reviewed surface.")
     return CandidateWheelIdentity(
         path=candidate,

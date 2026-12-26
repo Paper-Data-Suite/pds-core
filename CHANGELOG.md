@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.9 (unreleased)
+
+- Recheck the selected workspace and active school year before confirmed classroom changes. If either changes or cannot be verified, reopen classroom management and review again.
+- Preserve explicit workspace choices and existing enrollment history safeguards. No migration is required.
+
 ## 0.6.8
 
 - Protect legacy class writes and add exact roster review and explicit enrollment history.

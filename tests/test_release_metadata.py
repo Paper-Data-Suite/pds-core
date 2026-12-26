@@ -22,8 +22,8 @@ def test_release_version_declarations_match_integration_candidate() -> None:
     project = metadata["project"]
 
     assert isinstance(project, dict)
-    assert project["version"] == "0.6.8"
-    assert pds_core.__version__ == "0.6.8"
+    assert project["version"] == "0.6.9"
+    assert pds_core.__version__ == "0.6.9"
     assert pds_core.__version__ == project["version"]
 
 
