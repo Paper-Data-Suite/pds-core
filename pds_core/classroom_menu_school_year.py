@@ -8,6 +8,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import TextIO
 
+from pds_core.classroom_menu_scope import scope_refusal
 from pds_core.classroom_menu_outcome import _outcome_notice
 
 from pds_core.classroom_admin_preview import SchoolYearChange
@@ -235,6 +236,9 @@ def run_school_year_review(
         if answer.casefold() != "c":
             print("Not confirmed; returning to year choices.", file=output)
             continue
+        refusal = scope_refusal(request, workspace_root, expected_active_year, error_output)
+        if refusal is not None:
+            return refusal
         try:
             result = commit_guarded_school_year_change(
                 workspace_root,

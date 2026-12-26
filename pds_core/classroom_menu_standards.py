@@ -7,6 +7,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import TextIO
 
+from pds_core.classroom_menu_scope import scope_refusal
 from pds_core.classroom_menu_outcome import _outcome_notice
 
 from pds_core.classroom_menu_school_year import _header
@@ -50,12 +51,14 @@ class _StandardsFlow:
         self,
         request: SharedTeacherMenuRequest,
         root: Path,
+        expected_active_year: str | None,
         read_line: Callable[[], str],
         output: TextIO,
         error_output: TextIO,
     ) -> None:
         self.request = request
         self.root = root
+        self.year = expected_active_year
         self.read_line = read_line
         self.output = output
         self.errors = error_output
@@ -194,6 +197,9 @@ class _StandardsFlow:
             != "c"
         ):
             raise _Back
+        refusal = scope_refusal(self.request, self.root, self.year, self.errors)
+        if refusal is not None:
+            return refusal
         result = commit_profile_membership(
             self.root,
             change,
@@ -259,10 +265,11 @@ def run_standards_review(
     request: SharedTeacherMenuRequest,
     *,
     workspace_root: Path,
+    expected_active_year: str | None,
     read_line: Callable[[], str],
     output: TextIO,
     error_output: TextIO,
 ) -> SharedTeacherMenuResult | None:
     return _StandardsFlow(
-        request, workspace_root, read_line, output, error_output
+        request, workspace_root, expected_active_year, read_line, output, error_output
     ).run()

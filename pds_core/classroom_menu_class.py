@@ -7,6 +7,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import TextIO
 
+from pds_core.classroom_menu_scope import scope_refusal
 from pds_core.classroom_menu_outcome import _outcome_notice
 
 from pds_core.classroom_admin_preview import ClassCreationChange
@@ -133,6 +134,9 @@ def run_class_creation_review(
     if answer.casefold() != "c":
         print("Not confirmed; no write attempted.", file=output)
         return None
+    refusal = scope_refusal(request, workspace_root, expected_active_year, error_output)
+    if refusal is not None:
+        return refusal
     try:
         commit_guarded_class_creation(
             workspace_root,

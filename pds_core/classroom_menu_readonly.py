@@ -419,6 +419,7 @@ class _ReadOnlyController:
                 receipt = run_standards_review(
                     self.request,
                     workspace_root=overview.workspace.root,
+                    expected_active_year=overview.active_school_year,
                     read_line=self.read_line,
                     output=self.output,
                     error_output=self.errors,

@@ -6,6 +6,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import TextIO
 
+from pds_core.classroom_menu_scope import scope_refusal
 from pds_core._enrollment_history_storage import history_path_present
 from pds_core.classroom_menu_roster_import import _ImportFlow, _Back, _Refusal, _Return, _context
 from pds_core.classroom_menu_school_year import _header
@@ -93,6 +94,9 @@ class _HistoryFlow(_ImportFlow):
                     raise _Back
             if self.read("C. Confirm reviewed observation or recovery  B/M/Q: ").casefold() != "c":
                 raise _Back
+            refusal = scope_refusal(self.request, self.root, self.year, self.errors)
+            if refusal is not None:
+                return refusal
             with _local_year_lock(self.root):
                 if _context(self.root, self.class_id, self.year) != context:
                     raise _Refusal("Class or school year changed; review again.")

@@ -8,6 +8,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import TextIO
 
+from pds_core.classroom_menu_scope import scope_refusal
 from pds_core.classroom_menu_outcome import _outcome_notice
 
 from pds_core.classroom_admin_preview import (
@@ -306,6 +307,9 @@ class _ImportFlow:
             source.verify()
             fresh = _candidate(path)
             source.verify()
+            refusal = scope_refusal(self.request, self.root, self.year, self.errors)
+            if refusal is not None:
+                return refusal
             if review is not None:
                 receipt = commit_reviewed_roster(
                     review, self.root, self.class_id, self.year, fresh, confirmed=True, source=source,
