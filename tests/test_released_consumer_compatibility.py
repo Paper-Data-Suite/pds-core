@@ -441,3 +441,29 @@ def test_compatibility_documentation_records_release_handoff() -> None:
     assert "Portia" in documentation
     assert "pds-paper-data-suite#44" in documentation
 
+
+
+def test_069_pins_current_quillan_and_all_seven_consumers(tmp_path: Path) -> None:
+    from scripts import qualify_released_consumers as runner
+
+    path = V5.parent.parent / "v6" / "manifest.json"
+    fixture = load_compatibility_fixture(path)
+    assert fixture.candidate_core_version == "0.6.9"
+    rows = fixture.by_component_id()
+    assert frozenset(rows) == REQUIRED_CONSUMERS | {"portia"}
+    assert rows["quillan"].version == "0.11.0"
+    assert rows["quillan"].release.sha256 == (
+        "c2d01dcfa2a613b21e7435b347030ca2aaef4cbae440fc48b694dc5b284fd19c"
+    )
+    assert all(Version("0.6.9") in Requirement(row.core_requirement).specifier
+               for row in fixture.consumers)
+    old = tmp_path / "old.json"
+    old.write_bytes(V5.read_bytes().replace(b"0.6.8", b"0.6.9"))
+    with pytest.raises(CompatibilityFixtureError, match="reviewed v6"):
+        load_compatibility_fixture(old)
+    evidence = runner.qualification_evidence(
+        candidate_filename="pds_core-0.6.9-py3-none-any.whl",
+        candidate_version="0.6.9", candidate_sha256="f" * 64,
+        consumers=[{"status": "pass"}] * 7, fixture=fixture,
+    )
+    assert json.loads(evidence)["overall_status"] == "fail"
